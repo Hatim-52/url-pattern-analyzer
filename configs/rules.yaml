@@ -1,0 +1,182 @@
+version: 1
+seed: 42
+flag_threshold: 70
+borderline_low: 40
+borderline_high: 70
+
+rules:
+  # --- Measured rules (evaluated on train.jsonl; weights fitted by non-negative L1 logistic + hand-reviewed) ---
+  - id: ip_host_payload
+    description: Public IP literal serving executable/architecture payload, /bins/, or non-default port.
+    weight: 25
+    reason: Public IP address serving executable/architecture payload or non-standard service port
+    features:
+      - ip_host_payload
+    match: all
+    status: measured
+    enabled: true
+
+  - id: ip_host_or_nondefault_port
+    description: Public IP literal host or non-default port for HTTP/HTTPS/FTP.
+    weight: 75
+    reason: Direct public IP host or non-standard port in URL authority
+    features:
+      - ip_host
+      - non_default_port
+    match: any
+    status: measured
+    enabled: true
+
+  - id: brand_mismatch
+    description: Target brand token in subdomain or path while registered domain differs from brand.
+    weight: 45
+    reason: Targeted brand keyword appears in subdomain or path of unrelated registered domain
+    features:
+      - brand_in_subdomain_or_path
+    match: all
+    status: measured
+    enabled: true
+
+  - id: brand_typosquat
+    description: Registered domain or hyphenated piece within Levenshtein distance 1-2 of target brand.
+    weight: 35
+    reason: Domain resembles a targeted brand (Levenshtein edit distance 1-2)
+    features:
+      - brand_typosquat_levenshtein
+    match: all
+    status: measured
+    enabled: true
+
+  - id: hosting_random_label
+    description: Random/high-entropy/low-vowel tenant label on free or cloud hosting platform.
+    weight: 40
+    reason: Generated or high-entropy subdomain on a free/cloud hosting platform
+    features:
+      - random_label_on_hosting_platform
+    match: all
+    status: measured
+    enabled: true
+
+  - id: hosting_random_label_corroborated
+    description: Random hosting-platform label corroborated by brand term, 32+ hex segment, or credential lure keyword (max 15 terms).
+    weight: 30
+    reason: Generated hosting-platform subdomain combined with brand, hex tracking segment, or credential lure term
+    features:
+      - random_label_on_hosting_platform
+      - brand_in_subdomain_or_path
+      - long_hex_segment
+      - credential_lure_keyword
+    match: first_and_any_rest
+    status: measured
+    enabled: true
+
+  - id: embedded_domain
+    description: Foreign registered domain embedded inside the URL path.
+    weight: 40
+    reason: Foreign registered domain embedded in URL path
+    features:
+      - embedded_domain_in_path
+    match: all
+    status: measured
+    enabled: true
+
+  - id: email_in_url
+    description: Email address embedded inside path or query parameter (raw or percent-decoded).
+    weight: 25
+    reason: Email address embedded in URL path or query parameters
+    features:
+      - email_in_path_or_query
+    match: all
+    status: measured
+    enabled: true
+
+  - id: base64_chunk
+    description: Base64-padded chunk (>=16 chars, multiple of 4 ending in = or ==) in path or query.
+    weight: 70
+    reason: Base64-padded payload chunk in path segment or query value
+    features:
+      - base64_chunk_ending_equals
+    match: all
+    status: measured
+    enabled: true
+
+  - id: long_hex_segment
+    description: Contiguous 32+ character hexadecimal hash/identifier segment in path or query.
+    weight: 40
+    reason: Long (32+ char) hexadecimal identifier in URL path or query
+    features:
+      - long_hex_segment
+    match: all
+    status: measured
+    enabled: true
+
+  - id: suspicious_tld
+    description: Top-level domain belonging to free/abused ccTLD or bulk low-cost gTLD category.
+    weight: 70
+    reason: Domain uses high-abuse free or low-cost TLD category
+    features:
+      - suspicious_tld
+    match: all
+    status: measured
+    enabled: true
+
+  # --- Prior-only rules (6 unmeasured / <10 malicious-domain features; small hand-set weights) ---
+  - id: executable_extension
+    description: Path ends in executable, installer, archive-binary, or script suffix (executable benign FPR unmeasured).
+    weight: 20
+    reason: Executable, installer, or script file extension in URL path (prior_only; executable FPR unmeasured)
+    features:
+      - executable_extension
+    match: all
+    status: prior_only
+    enabled: true
+
+  - id: double_extension
+    description: Filename masquerading with decoy document/media extension before final delivery extension (<10 train domains).
+    weight: 25
+    reason: Double-extension masquerade (decoy document/image before delivery extension; prior_only)
+    features:
+      - double_extension
+    match: all
+    status: prior_only
+    enabled: true
+
+  - id: percent_encoded_utf8_4byte
+    description: Percent-encoded 4-byte UTF-8 sequence used for mathematical homoglyph spoofing (<10 train domains).
+    weight: 20
+    reason: 4-byte UTF-8 percent-encoded character spoofing in URL (prior_only)
+    features:
+      - percent_encoded_utf8_4byte
+    match: all
+    status: prior_only
+    enabled: true
+
+  - id: percent_in_host
+    description: Percent encoding appearing inside host/authority portion of URL (0 train hits).
+    weight: 25
+    reason: Percent-encoded bytes inside URL hostname authority (prior_only)
+    features:
+      - percent_in_host
+    match: all
+    status: prior_only
+    enabled: true
+
+  - id: punycode_or_homoglyph
+    description: Punycode (xn--) domain label or non-ASCII characters in host/path (0 train hits).
+    weight: 20
+    reason: Punycode (xn--) or non-ASCII homoglyph characters in URL (prior_only)
+    features:
+      - punycode_or_homoglyph
+    match: all
+    status: prior_only
+    enabled: true
+
+  - id: at_or_double_slash_trick
+    description: Authority '@' userinfo spoofing or unexpected '//' trick inside path/query (<10 train domains).
+    weight: 15
+    reason: Authority '@' credential spoofing or embedded '//' redirect trick (prior_only)
+    features:
+      - at_or_double_slash_trick
+    match: all
+    status: prior_only
+    enabled: true

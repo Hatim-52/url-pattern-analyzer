@@ -1,0 +1,10 @@
+{
+  "rules_file": "configs/rules.yaml",
+  "sha256": "11163d90e70cfca814beadf79250f9ec891284e1f47b3d590cdbfc5d076ce348",
+  "seed": 42,
+  "flag_threshold": 70,
+  "borderline_low": 40,
+  "borderline_high": 70,
+  "measured_rules": 11,
+  "prior_only_rules": 6
+}
