@@ -72,7 +72,7 @@ def test_precision_at_prior_ratio_and_cluster_bootstrap() -> None:
 def test_tp_attribution_and_loro_ablation() -> None:
     engine = RuleEngine.from_yaml(_REPO_ROOT / "configs" / "rules.yaml")
     records = [
-        {"url": "hxxp://185[.]232[.]205[.]104/bins/a[.]arm", "label": 1},  # ip_host_or_nondefault_port (75) + ip_host_payload (25)
+        {"url": "hxxp://185[.]232[.]205[.]104/bins/a[.]arm", "label": 1},  # ip_host_payload (75) + ip_host (50)
         {"url": "hxxps://evil[.]xyz/login", "label": 1},  # suspicious_tld (45) only -> unflagged
         {"url": "https://example.org/home", "label": 0},
     ]
@@ -80,12 +80,12 @@ def test_tp_attribution_and_loro_ablation() -> None:
     y_true = np.array([1, 1, 0], dtype=int)
     attr = analyze_tp_rule_attribution(engine, feats, y_true)
     assert attr["tp_total"] == 1
-    assert attr["per_rule_tp_share"]["ip_host_or_nondefault_port"]["tp_hits"] == 1
+    assert attr["per_rule_tp_share"]["ip_host_payload"]["tp_hits"] == 1
 
     loro = leave_one_rule_out_ablation(engine, y_true, feats)
     rows = {r["rule_id"]: r for r in loro["without_rule"]}
-    assert rows["ip_host_or_nondefault_port"]["tp_without"] == 0
-    assert rows["ip_host_or_nondefault_port"]["recall_delta"] == -0.5
+    assert rows["ip_host_payload"]["tp_without"] == 0
+    assert rows["ip_host_payload"]["recall_delta"] == -0.5
 
 
 def test_evaluate_holdout_guards_and_synthetic_end_to_end(tmp_path: Path) -> None:
@@ -121,10 +121,10 @@ def test_evaluate_holdout_guards_and_synthetic_end_to_end(tmp_path: Path) -> Non
     for i in range(15):
         train_rows.append(
             {
-                "url": f"hxxp://198[.]51[.]100[.]10:{8000+i}/bins/a[.]arm",
+                "url": f"hxxp://185[.]232[.]205[.]{10+i}:{8000+i}/bins/a[.]arm",
                 "label": 1,
                 "source": "threatview",
-                "registered_domain": f"198[.]51[.]100[.]10_{i}",
+                "registered_domain": f"185[.]232[.]205[.]{10+i}",
                 "path_template": f"/bins/a{i}.arm",
                 "host_shape": f"__ip__:{i}",
             }
@@ -152,10 +152,10 @@ def test_evaluate_holdout_guards_and_synthetic_end_to_end(tmp_path: Path) -> Non
 
     test_rows = [
         {
-            "url": "hxxp://203[.]0[.]113[.]42:9000/bins/bot[.]mips",
+            "url": "hxxp://185[.]232[.]205[.]104:9000/bins/bot[.]mips",
             "label": 1,
             "source": "threatview",
-            "registered_domain": "203[.]0[.]113[.]42",
+            "registered_domain": "185[.]232[.]205[.]104",
         },
         {
             "url": "hxxps://plain-miss[.]example[.]net/",
@@ -189,7 +189,7 @@ def test_evaluate_holdout_guards_and_synthetic_end_to_end(tmp_path: Path) -> Non
     train_p = tmp_path / "train.jsonl"
     test_p = tmp_path / "test.jsonl"
     pool_p = tmp_path / "test_benign_pool.jsonl"
-    out_p = tmp_path / "holdout_result.json"
+    out_p = tmp_path / "exploratory_v3.json"
     _write_jsonl(train_p, train_rows)
     _write_jsonl(test_p, test_rows)
     _write_jsonl(pool_p, pool_rows)
@@ -209,6 +209,7 @@ def test_evaluate_holdout_guards_and_synthetic_end_to_end(tmp_path: Path) -> Non
             lists_dir=lists_dir,
             repo_root=repo,
             n_boot=50,
+            exploratory=True,
         )
     assert not out_p.exists()
     feat_copy.write_text(orig_feat, encoding="utf-8")
@@ -226,11 +227,12 @@ def test_evaluate_holdout_guards_and_synthetic_end_to_end(tmp_path: Path) -> Non
             lists_dir=lists_dir,
             repo_root=repo,
             n_boot=50,
+            exploratory=True,
         )
     assert not out_p.exists()
 
     # Tag HEAD cleanly, then verify dirty working tree refuses.
-    subprocess.run(["git", "-C", str(repo), "tag", "rules-v2-frozen"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo), "tag", "rules-v3-frozen"], check=True, capture_output=True)
     untracked = repo / "untracked_temp.txt"
     untracked.write_text("dirty\n", encoding="utf-8")
     with pytest.raises(ValueError, match="not clean"):
@@ -245,10 +247,27 @@ def test_evaluate_holdout_guards_and_synthetic_end_to_end(tmp_path: Path) -> Non
             lists_dir=lists_dir,
             repo_root=repo,
             n_boot=50,
+            exploratory=True,
         )
     untracked.unlink()
 
-    # Successful single-shot run on synthetic fixture.
+    # Exploratory >= v3 must refuse overwriting reports/holdout_result.json.
+    with pytest.raises(ValueError, match="never overwrite"):
+        mod.run_holdout_evaluation(
+            train_path=train_p,
+            test_path=test_p,
+            pool_path=pool_p,
+            rules_path=rules_copy,
+            lock_path=lock_path,
+            out_json=tmp_path / "holdout_result.json",
+            features_path=feat_copy,
+            lists_dir=lists_dir,
+            repo_root=repo,
+            n_boot=50,
+            exploratory=True,
+        )
+
+    # Successful exploratory run on synthetic fixture.
     res = mod.run_holdout_evaluation(
         train_path=train_p,
         test_path=test_p,
@@ -260,16 +279,25 @@ def test_evaluate_holdout_guards_and_synthetic_end_to_end(tmp_path: Path) -> Non
         lists_dir=lists_dir,
         repo_root=repo,
         n_boot=50,
+        exploratory=True,
+        motivated_by="v2_holdout_errors",
     )
     assert out_p.exists()
-    assert res["lock"]["lock_version"] == 2
-    assert res["frozen_tag"] == "rules-v2-frozen"
+    assert res["evaluation_status"] == "exploratory_post_holdout"
+    assert res["motivated_by"] == "v2_holdout_errors"
+    assert res["lock"]["rules_version"] == 3
+    assert res["frozen_tag"] == "rules-v3-frozen"
     assert len(res["git_head_commit"]) == 40
+    assert res["top_errors"]["truncated"] is False
+    assert len(res["top_errors"]["false_negatives"]) == res["top_errors"]["false_negatives_total"]
     assert res["headline"]["balanced_test"]["confusion_matrix"] == {"tp": 1, "fp": 0, "fn": 1, "tn": 2}
     assert res["headline"]["balanced_test"]["fpr_cluster_bootstrap_ci_95"] is None
     assert "fpr_rule_of_three_upper_95" in res["headline"]["balanced_test"]
+    assert "fpr_le_0.5pct" in res["headline"]["recall_at_fixed_pool_fpr"]
+    assert "fpr_le_1pct" in res["headline"]["recall_at_fixed_pool_fpr"]
     assert res["headline"]["breakdowns"]["borderline_counts"]["test_benign"] == 1
     assert "std_l1_logreg" in res["baselines_train_only"]
+    assert "fpr_le_1pct" in res["baselines_train_only"]["std_l1_logreg"]["recall_at_fixed_pool_fpr"]
     assert "shallow_decision_tree" in res["baselines_train_only"]
 
     # Guard 3: second run refused when holdout_result.json already exists.

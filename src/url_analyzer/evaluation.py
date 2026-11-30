@@ -15,7 +15,7 @@ from url_analyzer.dataset import extract_group_key, normalize_path_template
 from url_analyzer.defang import defang_url
 from url_analyzer.features import extract_features
 from url_analyzer.rule_engine import RuleEngine
-from url_analyzer.rule_trainer import assign_joint_cluster_ids, wilson_ci_95
+from url_analyzer.rule_trainer import assign_joint_cluster_ids, find_threshold_at_max_fpr, wilson_ci_95
 
 
 def _safe_div(num: float, den: float) -> float:
@@ -311,6 +311,9 @@ def analyze_tp_rule_attribution(
     score_key = "headline_score" if score_mode == "headline" else "full_score"
     trig_key = "headline_triggered_rules" if score_mode == "headline" else "triggered_rules"
 
+    coarse_ip_port_ids = {"ip_host_or_nondefault_port", "ip_host", "nondefault_port_on_hostname"}
+    coarse_all_ids = {"suspicious_tld", *coarse_ip_port_ids}
+
     tp_rule_counts: Counter[str] = Counter()
     tp_total = 0
     susp_tld_only = 0
@@ -328,11 +331,11 @@ def analyze_tp_rule_attribution(
         fired = {str(item["id"]) for item in res[trig_key]}  # type: ignore[attr-defined]
         for rid in fired:
             tp_rule_counts[rid] += 1
-        if fired <= {"suspicious_tld", "ip_host_or_nondefault_port"} and fired:
+        if fired <= coarse_all_ids and fired:
             coarse_union_alone += 1
             if fired == {"suspicious_tld"}:
                 susp_tld_only += 1
-            elif fired == {"ip_host_or_nondefault_port"}:
+            elif fired <= coarse_ip_port_ids:
                 ip_port_only += 1
             else:
                 both_coarse_only += 1
@@ -662,13 +665,47 @@ def compute_slice_breakdowns(
     return out
 
 
+def recall_at_fixed_pool_fpr(
+    mal_scores: np.ndarray,
+    pool_scores: np.ndarray,
+    *,
+    max_fprs: Sequence[float] = (0.005, 0.01),
+) -> dict[str, Any]:
+    """Compute post-hoc recall on malicious test URLs at fixed max FPR caps on ``test_benign_pool``."""
+    y_eval = np.concatenate(
+        [np.ones(len(mal_scores), dtype=int), np.zeros(len(pool_scores), dtype=int)]
+    )
+    s_eval = np.concatenate([mal_scores.astype(np.float64), pool_scores.astype(np.float64)])
+    out: dict[str, Any] = {}
+    for cap in max_fprs:
+        info = find_threshold_at_max_fpr(y_eval, s_eval, max_fpr=cap)
+        key = f"fpr_le_{100.0 * cap:g}pct"
+        rec_formatted = _format_rate_dict(int(info["tp"]), int(info["mal_total"]))
+        pool_fpr_formatted = _format_rate_dict(int(info["fp"]), int(info["ben_total"]))
+        out[key] = {
+            "max_fpr_cap": cap,
+            "threshold": info["threshold"],
+            "tp": info["tp"],
+            "mal_total": info["mal_total"],
+            "recall": info["recall"],
+            "recall_wilson_ci_95": rec_formatted["wilson_ci_95"],
+            "recall_formatted": rec_formatted["formatted"],
+            "pool_fp": info["fp"],
+            "pool_total": info["ben_total"],
+            "pool_fpr": info["fpr"],
+            "pool_fpr_wilson_ci_95": pool_fpr_formatted["wilson_ci_95"],
+            "pool_fpr_formatted": pool_fpr_formatted["formatted"],
+        }
+    return out
+
+
 def collect_top_errors(
     records_with_split: Sequence[tuple[str, Mapping[str, object], Mapping[str, int | float | bool]]],
     engine: RuleEngine,
     *,
-    limit: int = 10,
+    limit: int | None = None,
 ) -> dict[str, Any]:
-    """Collect defanged top-N false positives, borderline benign hits, and false negatives."""
+    """Collect defanged false positives, borderline benign hits, and false negatives (all if ``limit is None``)."""
     thresh = engine.config.flag_threshold
     bd_low = engine.config.borderline_low
 
@@ -706,15 +743,23 @@ def collect_top_errors(
     bd_ben.sort(key=lambda pair: pair[0])
     fns.sort(key=lambda pair: pair[0])
 
+    fp_items = [item for _, item in (fps if limit is None else fps[:limit])]
+    bd_items = [item for _, item in (bd_ben if limit is None else bd_ben[:limit])]
+    fn_items = [item for _, item in (fns if limit is None else fns[:limit])]
     fn_score_hist = Counter(item["headline_score"] for _, item in fns)
     return {
         "flag_threshold": thresh,
+        "truncated": limit is not None,
+        "limit": limit,
         "false_positives_total": len(fps),
-        "top_false_positives": [item for _, item in fps[:limit]],
+        "false_positives": [item for _, item in fps],
+        "top_false_positives": fp_items,
         "borderline_benign_total": len(bd_ben),
-        "top_borderline_benign": [item for _, item in bd_ben[:limit]],
+        "borderline_benign": [item for _, item in bd_ben],
+        "top_borderline_benign": bd_items,
         "false_negatives_total": len(fns),
-        "top_false_negatives": [item for _, item in fns[:limit]],
+        "false_negatives": [item for _, item in fns],
+        "top_false_negatives": fn_items,
         "false_negative_score_histogram": {str(k): fn_score_hist[k] for k in sorted(fn_score_hist, reverse=True)},
     }
 

@@ -31,6 +31,7 @@ from url_analyzer.evaluation import (
     extract_features_matrix,
     leave_one_rule_out_ablation,
     precision_at_prior_ratio,
+    recall_at_fixed_pool_fpr,
     summarize_binary_classification,
 )
 from url_analyzer.rule_engine import RuleDefinition, RuleEngine, matches_rule, verify_rules_lock
@@ -226,11 +227,17 @@ def _evaluate_score_mode(
         pool_features=pool_feats,
         score_mode=score_mode,
     )
+    pool_fpr_recall = recall_at_fixed_pool_fpr(
+        test_scores[y_test == 1],
+        pool_scores,
+        max_fprs=(0.005, 0.01),
+    )
 
     return {
         "balanced_test": bal_summary,
         "benign_pool": pool_summary,
         "combined_holdout": comb_summary,
+        "recall_at_fixed_pool_fpr": pool_fpr_recall,
         "breakdowns": breakdowns,
         "tp_rule_attribution": attribution,
         "leave_one_rule_out_ablation": ablation,
@@ -321,6 +328,11 @@ def _evaluate_train_fitted_baselines(
             comb["ben_total"],
             ratio=100.0,
         )
+        pool_fpr_recall = recall_at_fixed_pool_fpr(
+            test_scores[y_test == 1],
+            pool_scores,
+            max_fprs=(0.005, 0.01),
+        )
 
         results[name] = {
             "oof_calibrated_threshold": threshold,
@@ -328,6 +340,7 @@ def _evaluate_train_fitted_baselines(
             "balanced_test": bal,
             "benign_pool": pool,
             "combined_holdout": comb,
+            "recall_at_fixed_pool_fpr": pool_fpr_recall,
         }
     return results
 
@@ -345,7 +358,9 @@ def run_holdout_evaluation(
     repo_root: Path | None = None,
     n_boot: int = 2000,
     dry_run_on_train: bool = False,
-    required_tag: str = "rules-v2-frozen",
+    required_tag: str | None = None,
+    exploratory: bool = False,
+    motivated_by: str | None = None,
 ) -> dict[str, Any]:
     """Verify release/lock/one-shot guards, run evaluation, and atomically write JSON."""
     eff_root = (
@@ -360,7 +375,7 @@ def run_holdout_evaluation(
     else:
         if out_json.exists():
             raise FileExistsError(
-                f"Refusing to run holdout evaluation: {out_json} already exists (test set may only be evaluated once)."
+                f"Refusing to run evaluation: {out_json} already exists (result files are single-shot)."
             )
 
     lock_data = verify_rules_lock(
@@ -379,6 +394,12 @@ def run_holdout_evaluation(
         repo_root=repo_root,
         verify_git=not dry_run_on_train,
     )
+    eff_exploratory = exploratory or (engine.config.version >= 3)
+    eff_tag = required_tag or f"rules-v{engine.config.version}-frozen"
+    if not dry_run_on_train and eff_exploratory and out_json.name == "holdout_result.json":
+        raise ValueError(
+            "Exploratory post-holdout versions (>= v3) may never overwrite reports/holdout_result.json."
+        )
 
     if dry_run_on_train:
         head_proc = subprocess.run(
@@ -389,7 +410,7 @@ def run_holdout_evaluation(
         )
         head_commit = head_proc.stdout.strip() if head_proc.returncode == 0 else "unknown"
     else:
-        head_commit = _verify_release_git_state(eff_root, required_tag=required_tag)
+        head_commit = _verify_release_git_state(eff_root, required_tag=eff_tag)
 
     seed = int(lock_data["seed"])
 
@@ -433,7 +454,7 @@ def run_holdout_evaluation(
         *[("balanced_test" if not dry_run_on_train else "dry_run_train_as_test", rec, feats) for rec, feats in zip(test_records, test_feats)],
         *[("benign_pool" if not dry_run_on_train else "dry_run_train_benign_as_pool", rec, feats) for rec, feats in zip(pool_records, pool_feats)],
     ]
-    top_errors = collect_top_errors(records_with_split, engine, limit=10)
+    top_errors = collect_top_errors(records_with_split, engine, limit=None)
 
     baselines = _evaluate_train_fitted_baselines(
         train_records=train_records,
@@ -445,10 +466,16 @@ def run_holdout_evaluation(
         n_boot=n_boot,
     )
 
+    eval_status = (
+        "dry_run_on_train"
+        if dry_run_on_train
+        else ("exploratory_post_holdout" if eff_exploratory else "confirmatory_single_shot")
+    )
     result: dict[str, Any] = {
-        "evaluation_status": "dry_run_on_train" if dry_run_on_train else "confirmatory_single_shot",
+        "evaluation_status": eval_status,
+        "motivated_by": motivated_by or ("v2_holdout_errors" if eff_exploratory else None),
         "git_head_commit": head_commit,
-        "frozen_tag": required_tag if not dry_run_on_train else None,
+        "frozen_tag": eff_tag if not dry_run_on_train else None,
         "lock": lock_data,
         "dataset_sizes": {
             "train_total": len(train_records),
@@ -470,7 +497,7 @@ def run_holdout_evaluation(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Single-shot Phase 6 confirmatory holdout evaluation against frozen configs/rules.lock.",
+        description="Single-shot holdout evaluation (or exploratory version run) against frozen configs/rules.lock.",
     )
     parser.add_argument("--train-path", type=Path, default=Path("data/processed/train.jsonl"))
     parser.add_argument("--test-path", type=Path, default=Path("data/processed/test.jsonl"))
@@ -484,6 +511,13 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Run identical code path on train.jsonl (and benign train as pool) -> reports/dry_run_train.json.",
     )
+    parser.add_argument(
+        "--exploratory",
+        action="store_true",
+        help="Mark run as exploratory_post_holdout (required for rule versions >= v3).",
+    )
+    parser.add_argument("--motivated-by", type=str, default=None)
+    parser.add_argument("--required-tag", type=str, default=None)
     return parser.parse_args()
 
 
@@ -492,7 +526,11 @@ def main() -> None:
     out_json = (
         args.out_json
         if args.out_json is not None
-        else (Path("reports/dry_run_train.json") if args.dry_run_on_train else Path("reports/holdout_result.json"))
+        else (
+            Path("reports/dry_run_train.json")
+            if args.dry_run_on_train
+            else (Path("reports/exploratory_v3.json") if args.exploratory else Path("reports/holdout_result.json"))
+        )
     )
     try:
         res = run_holdout_evaluation(
@@ -504,6 +542,9 @@ def main() -> None:
             out_json=out_json,
             n_boot=args.n_boot,
             dry_run_on_train=args.dry_run_on_train,
+            required_tag=args.required_tag,
+            exploratory=args.exploratory,
+            motivated_by=args.motivated_by,
         )
     except (FileExistsError, ValueError) as exc:
         raise SystemExit(f"Holdout evaluation refused: {exc}") from exc
@@ -511,7 +552,7 @@ def main() -> None:
     h_bal = res["headline"]["balanced_test"]
     h_pool = res["headline"]["benign_pool"]
     h_comb = res["headline"]["combined_holdout"]
-    mode_lbl = "DRY RUN ON TRAIN" if args.dry_run_on_train else "PHASE 6 HOLDOUT RESULT"
+    mode_lbl = res["evaluation_status"].upper()
     print(f"=== {mode_lbl} (lock_sha256={res['lock']['lock_sha256']}, head={res['git_head_commit']}) ===")
     print(
         f"Balanced ({h_bal['mal_total']}/{h_bal['ben_total']}): "

@@ -430,17 +430,17 @@ def _brand_signals(ext_subdomain: str, ext_domain: str, path_lower: str) -> tupl
             min_dist = min(min_dist, *(levenshtein_distance(piece, brand) for brand in TARGET_BRAND_STEMS))
 
     is_typosquat = False
-    if len(dom_lower) >= 5:
+    if len(dom_lower) >= 6:
         for brand in TARGET_BRAND_STEMS:
             allowed_roots = _BRAND_OFFICIAL_DOMAINS.get(brand, frozenset({brand}))
-            if dom_lower in allowed_roots or len(brand) < 5:
+            if dom_lower in allowed_roots or len(brand) < 6:
                 continue
             d = levenshtein_distance(dom_lower, brand)
             if 1 <= d <= 2:
                 is_typosquat = True
                 break
             for piece in dom_lower.split("-"):
-                if len(piece) >= 5 and piece not in allowed_roots:
+                if len(piece) >= 6 and piece not in allowed_roots:
                     if 1 <= levenshtein_distance(piece, brand) <= 2:
                         is_typosquat = True
                         break
@@ -486,7 +486,9 @@ def extract_features(url: str) -> dict[str, int | float | bool]:
         or bool(_ARCH_PATH_SEG_RE.search(path_lower))
         or "/bins/" in path_lower
     )
-    ip_host_payload = bool(is_ip and (has_exec_ext or has_arch_payload or has_non_default_port))
+    has_payload_or_nondefault_port = bool(has_exec_ext or has_arch_payload or has_non_default_port)
+    ip_host_payload = bool(is_ip and has_payload_or_nondefault_port)
+    has_nondefault_port_on_hostname = bool(has_non_default_port and not is_any_ip)
 
     has_double_ext = _has_double_extension(path_lower)
     has_utf8_4byte = bool(_UTF8_4BYTE_PERCENT_RE.search(host) or _UTF8_4BYTE_PERCENT_RE.search(path_lower) or _UTF8_4BYTE_PERCENT_RE.search(query_lower))
@@ -526,6 +528,8 @@ def extract_features(url: str) -> dict[str, int | float | bool]:
         # Deterministic lexical rule signals
         "ip_host": is_ip,
         "non_default_port": has_non_default_port,
+        "nondefault_port_on_hostname": has_nondefault_port_on_hostname,
+        "payload_or_nondefault_port": has_payload_or_nondefault_port,
         "ip_host_payload": ip_host_payload,
         "double_extension": has_double_ext,
         "executable_extension": has_exec_ext,

@@ -137,11 +137,23 @@ def test_brand_impersonation_levenshtein_and_suspicious_tld() -> None:
     assert f_word["brand_in_subdomain_or_path"] is False
     assert f_concat["brand_in_subdomain_or_path"] is False
 
-    # Typosquat detection + distance.
+    # Typosquat detection + distance (label >= 6 and brand >= 6 required in v3).
     f_typo = extract_features("hxxps://paypa1[.]tk/login")
     assert f_typo["min_brand_levenshtein"] == 1
     assert f_typo["brand_typosquat_levenshtein"] is True
     assert f_typo["suspicious_tld"] is True
+
+    # Short 5-char labels or brands (< 6) must NOT trigger brand_typosquat_levenshtein.
+    assert extract_features("https://www.dream.jp/home")["brand_typosquat_levenshtein"] is False
+    assert extract_features("https://chace.com/login")["brand_typosquat_levenshtein"] is False
+
+    # Hostname non-default port vs IP host port split.
+    f_host_port = extract_features("http://api.example.com:8080/upload/img.html")
+    f_ip_port = extract_features("hxxp://101[.]53[.]225[.]63:35544/Mozi[.]m")
+    assert f_host_port["nondefault_port_on_hostname"] is True
+    assert f_host_port["ip_host"] is False
+    assert f_ip_port["nondefault_port_on_hostname"] is False
+    assert f_ip_port["payload_or_nondefault_port"] is True
 
 
 def test_feature_report_guard_wilson_ci_and_unmeasured_strata(tmp_path: Path) -> None:

@@ -34,14 +34,15 @@ def test_rules_yaml_loads_has_no_negative_weights_or_allowlists() -> None:
     engine = RuleEngine.from_yaml(_RULES_YAML)
     measured = [r for r in engine.config.rules if r.status == "measured"]
     prior = [r for r in engine.config.rules if r.status == "prior_only"]
-    assert len(measured) == 11
+    assert len(measured) == 12
     assert len(prior) == 6
     assert all(r.weight >= 0 for r in engine.config.rules)
+    assert all(r.weight <= 60 for r in engine.config.rules if not r.conjunction)
     assert engine.config.borderline_low == 40
     assert engine.config.borderline_high == 70
 
 
-def test_schema_rejects_negative_weights_and_allowlist_rules() -> None:
+def test_schema_rejects_negative_weights_allowlists_and_v3_single_rule_cap() -> None:
     with pytest.raises(ValueError):
         RulesConfig.model_validate(
             {
@@ -70,6 +71,44 @@ def test_schema_rejects_negative_weights_and_allowlist_rules() -> None:
                         "weight": 5,
                         "reason": "Forbidden allowlist.",
                         "features": ["is_https"],
+                        "status": "measured",
+                    }
+                ],
+            }
+        )
+
+    # Version 3 must reject non-conjunction rules > 60 and malformed conjunction flags.
+    with pytest.raises(ValueError, match="single-rule cap of 60"):
+        RulesConfig.model_validate(
+            {
+                "version": 3,
+                "flag_threshold": 70,
+                "rules": [
+                    {
+                        "id": "too_heavy_single",
+                        "description": "Exceeds single rule cap.",
+                        "weight": 65,
+                        "reason": "Exceeds single rule cap.",
+                        "features": ["ip_host"],
+                        "status": "measured",
+                    }
+                ],
+            }
+        )
+
+    with pytest.raises(ValueError, match="Conjunction rule"):
+        RulesConfig.model_validate(
+            {
+                "version": 3,
+                "flag_threshold": 70,
+                "rules": [
+                    {
+                        "id": "bad_conjunction",
+                        "description": "Single feature cannot be marked conjunction.",
+                        "weight": 75,
+                        "reason": "Malformed conjunction.",
+                        "features": ["ip_host"],
+                        "conjunction": True,
                         "status": "measured",
                     }
                 ],
@@ -112,11 +151,18 @@ def test_headline_vs_full_score_capping_and_decisions() -> None:
             False,  # Private IPv4 must NOT trigger!
         ),
         (
-            "ip_host_or_nondefault_port",
-            "hxxp://42[.]5[.]129[.]10:56888/i",
-            "https://www.example.org:443/home",
+            "ip_host",
+            "hxxp://42[.]5[.]129[.]10/i",
+            "https://www.example.org/home",
             "http://127.0.0.1/admin/login",
-            False,  # Loopback IPv4 on default port must NOT trigger!
+            False,  # Loopback IPv4 must NOT trigger!
+        ),
+        (
+            "nondefault_port_on_hostname",
+            "http://api.example.com:8080/upload",
+            "https://www.example.org:443/home",
+            "hxxp://42[.]5[.]129[.]10:56888/i",
+            False,  # IP literal port goes to ip_host_payload, not hostname port rule!
         ),
         (
             "brand_mismatch",
@@ -252,7 +298,8 @@ def test_private_loopback_link_local_ips_never_trigger_ip_rules() -> None:
     ):
         ids = _triggered_ids(engine.score(url))
         assert "ip_host_payload" not in ids
-        assert "ip_host_or_nondefault_port" not in ids
+        assert "ip_host" not in ids
+        assert "nondefault_port_on_hostname" not in ids
 
 
 def _init_temp_lock_repo(tmp_path: Path) -> tuple[Path, Path, Path, Path, Path]:
@@ -283,16 +330,28 @@ def _init_temp_lock_repo(tmp_path: Path) -> tuple[Path, Path, Path, Path, Path]:
     return repo, rules_copy, lock_path, feat_copy, lists_dir
 
 
-def test_pre_declared_thin_evidence_policy_suspicious_tld() -> None:
+def test_pre_declared_thin_evidence_policy_and_v3_single_rule_cap() -> None:
     engine = RuleEngine.from_yaml(_RULES_YAML)
     by_id = {r.id: r for r in engine.config.rules}
-    assert engine.config.version >= 2
+    assert engine.config.version >= 3
     assert by_id["suspicious_tld"].weight == 45
-    assert by_id["suspicious_tld"].weight < engine.config.flag_threshold
-    # Single suspicious_tld hit must now fall in borderline [40, 70), never flag alone.
-    res = engine.score("https://portal-example.xyz/login")
-    assert res["headline_score"] == 45
-    assert res["headline_decision"] == "borderline"
+    assert by_id["suspicious_tld"].weight <= 60
+    assert by_id["ip_host"].weight <= 60
+    assert by_id["base64_chunk"].weight <= 60
+    assert by_id["nondefault_port_on_hostname"].weight == 15
+    assert by_id["ip_host_payload"].conjunction is True
+    # Single rules (suspicious_tld, bare ip_host, base64_chunk) alone fall in [40, 70), never flag alone.
+    for url in (
+        "https://portal-example.xyz/login",
+        "hxxp://42[.]5[.]129[.]10/panel",
+        "hxxps://example[.]com/asdf/AW5mb0bzdw5zzxr3zxn0bgxjlmnvbQ==",
+    ):
+        res = engine.score(url)
+        assert res["headline_decision"] == "borderline"
+    # Non-default port on hostname stays benign (< 40) when uncorroborated.
+    assert engine.score("http://api.example.com:8080/index.html")["headline_decision"] == "benign"
+    # Explicit conjunction ip_host_payload flags cleanly.
+    assert engine.score("hxxp://185[.]232[.]205[.]104:8080/i")["headline_decision"] == "malicious"
 
 
 def test_rules_lock_v2_detects_tampering_across_all_frozen_inputs(tmp_path: Path) -> None:
@@ -414,8 +473,9 @@ def test_trainer_nonneg_l1_joint_clusters_and_test_guard(tmp_path: Path) -> None
     assert res["fpr"] <= 0.01
     assert res["threshold"] == 80.0
 
-    # Frozen production configs/rules.lock (v2) must pass comprehensive hash + git binding check.
+    # Frozen production configs/rules.lock (v3) must pass comprehensive hash + git binding check.
     locked_engine = RuleEngine.from_locked(_RULES_YAML, _RULES_LOCK)
     lock_data = verify_rules_lock(_RULES_YAML, _RULES_LOCK)
     assert locked_engine.config.flag_threshold == 70
     assert lock_data["lock_version"] == 2
+    assert lock_data["rules_version"] == 3

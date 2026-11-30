@@ -1,29 +1,42 @@
-version: 2
+version: 3
 seed: 42
 flag_threshold: 70
 borderline_low: 40
 borderline_high: 70
 
 rules:
-  # --- Measured rules (evaluated on train.jsonl; weights fitted by non-negative L1 logistic + hand-reviewed) ---
+  # --- Measured rules (v3 exploratory: single-rule weights capped <= 60; explicit conjunctions marked) ---
   - id: ip_host_payload
-    description: Public IP literal serving executable/architecture payload, /bins/, or non-default port.
-    weight: 25
+    description: Explicit conjunction of public IP host AND executable/architecture payload, /bins/, or non-default port.
+    weight: 75
     reason: Public IP address serving executable/architecture payload or non-standard service port
     features:
-      - ip_host_payload
+      - ip_host
+      - payload_or_nondefault_port
     match: all
+    conjunction: true
     status: measured
     enabled: true
 
-  - id: ip_host_or_nondefault_port
-    description: Public IP literal host or non-default port for HTTP/HTTPS/FTP.
-    weight: 75
-    reason: Direct public IP host or non-standard port in URL authority
+  - id: ip_host
+    description: Direct public IP literal host (excluding private, loopback, and link-local ranges).
+    weight: 50
+    reason: Direct public IP literal host in URL authority
     features:
       - ip_host
-      - non_default_port
-    match: any
+    match: all
+    conjunction: false
+    status: measured
+    enabled: true
+
+  - id: nondefault_port_on_hostname
+    description: Weak signal for non-default HTTP/HTTPS/FTP port on a domain hostname (non-IP).
+    weight: 15
+    reason: Non-standard port specified on a domain hostname
+    features:
+      - nondefault_port_on_hostname
+    match: all
+    conjunction: false
     status: measured
     enabled: true
 
@@ -34,16 +47,18 @@ rules:
     features:
       - brand_in_subdomain_or_path
     match: all
+    conjunction: false
     status: measured
     enabled: true
 
   - id: brand_typosquat
-    description: Registered domain or hyphenated piece within Levenshtein distance 1-2 of target brand.
-    weight: 35
-    reason: Domain resembles a targeted brand (Levenshtein edit distance 1-2)
+    description: Registered domain or hyphenated piece (len >= 6) within Levenshtein distance 1-2 of target brand (len >= 6).
+    weight: 45
+    reason: Domain resembles a targeted brand (Levenshtein edit distance 1-2, len>=6)
     features:
       - brand_typosquat_levenshtein
     match: all
+    conjunction: false
     status: measured
     enabled: true
 
@@ -54,11 +69,12 @@ rules:
     features:
       - random_label_on_hosting_platform
     match: all
+    conjunction: false
     status: measured
     enabled: true
 
   - id: hosting_random_label_corroborated
-    description: Random hosting-platform label corroborated by brand term, 32+ hex segment, or credential lure keyword (max 15 terms).
+    description: Explicit conjunction of random hosting-platform label AND brand term, 32+ hex segment, or credential lure keyword.
     weight: 30
     reason: Generated hosting-platform subdomain combined with brand, hex tracking segment, or credential lure term
     features:
@@ -67,6 +83,7 @@ rules:
       - long_hex_segment
       - credential_lure_keyword
     match: first_and_any_rest
+    conjunction: true
     status: measured
     enabled: true
 
@@ -77,6 +94,7 @@ rules:
     features:
       - embedded_domain_in_path
     match: all
+    conjunction: false
     status: measured
     enabled: true
 
@@ -87,16 +105,18 @@ rules:
     features:
       - email_in_path_or_query
     match: all
+    conjunction: false
     status: measured
     enabled: true
 
   - id: base64_chunk
     description: Base64-padded chunk (>=16 chars, multiple of 4 ending in = or ==) in path or query.
-    weight: 70
+    weight: 55
     reason: Base64-padded payload chunk in path segment or query value
     features:
       - base64_chunk_ending_equals
     match: all
+    conjunction: false
     status: measured
     enabled: true
 
@@ -107,6 +127,7 @@ rules:
     features:
       - long_hex_segment
     match: all
+    conjunction: false
     status: measured
     enabled: true
 
@@ -117,10 +138,11 @@ rules:
     features:
       - suspicious_tld
     match: all
+    conjunction: false
     status: measured
     enabled: true
 
-  # --- Prior-only rules (6 unmeasured / <10 malicious-domain features; small hand-set weights) ---
+  # --- Prior-only rules (6 unmeasured / <10 malicious-domain features; all <= 60) ---
   - id: executable_extension
     description: Path ends in executable, installer, archive-binary, or script suffix (executable benign FPR unmeasured).
     weight: 20
@@ -128,6 +150,7 @@ rules:
     features:
       - executable_extension
     match: all
+    conjunction: false
     status: prior_only
     enabled: true
 
@@ -138,6 +161,7 @@ rules:
     features:
       - double_extension
     match: all
+    conjunction: false
     status: prior_only
     enabled: true
 
@@ -148,6 +172,7 @@ rules:
     features:
       - percent_encoded_utf8_4byte
     match: all
+    conjunction: false
     status: prior_only
     enabled: true
 
@@ -158,6 +183,7 @@ rules:
     features:
       - percent_in_host
     match: all
+    conjunction: false
     status: prior_only
     enabled: true
 
@@ -168,6 +194,7 @@ rules:
     features:
       - punycode_or_homoglyph
     match: all
+    conjunction: false
     status: prior_only
     enabled: true
 
@@ -178,5 +205,6 @@ rules:
     features:
       - at_or_double_slash_trick
     match: all
+    conjunction: false
     status: prior_only
     enabled: true

@@ -32,22 +32,33 @@ from url_analyzer.rule_engine import RuleDefinition, RuleEngine, matches_rule
 
 _WILSON_Z_95 = 1.959963984540054
 
-# Canonical 11 measured Phase 5 rules (evaluated empirically on train split).
+# Canonical 12 measured v3 rules (single-rule weights capped <= 60; explicit conjunctions marked).
 MEASURED_RULE_SPECS: tuple[dict[str, Any], ...] = (
     {
         "id": "ip_host_payload",
-        "description": "Public IP literal serving executable/architecture payload, /bins/, or non-default port.",
+        "description": "Explicit conjunction: public IP literal AND executable/architecture payload, /bins/, or non-default port.",
         "reason": "Public IP address serving executable/architecture payload or non-standard service port",
-        "features": ["ip_host_payload"],
+        "features": ["ip_host", "payload_or_nondefault_port"],
         "match": "all",
+        "conjunction": True,
         "status": "measured",
     },
     {
-        "id": "ip_host_or_nondefault_port",
-        "description": "Public IP literal host or non-default port for HTTP/HTTPS/FTP.",
-        "reason": "Direct public IP host or non-standard port in URL authority",
-        "features": ["ip_host", "non_default_port"],
-        "match": "any",
+        "id": "ip_host",
+        "description": "Direct public IPv4/IPv6 literal host (private/loopback/link-local excluded).",
+        "reason": "Direct public IP literal host in URL authority",
+        "features": ["ip_host"],
+        "match": "all",
+        "conjunction": False,
+        "status": "measured",
+    },
+    {
+        "id": "nondefault_port_on_hostname",
+        "description": "Weak signal: non-default HTTP/HTTPS/FTP port specified on a domain hostname (non-IP).",
+        "reason": "Non-standard port specified on a domain hostname",
+        "features": ["nondefault_port_on_hostname"],
+        "match": "all",
+        "conjunction": False,
         "status": "measured",
     },
     {
@@ -56,14 +67,16 @@ MEASURED_RULE_SPECS: tuple[dict[str, Any], ...] = (
         "reason": "Targeted brand keyword appears in subdomain or path of unrelated registered domain",
         "features": ["brand_in_subdomain_or_path"],
         "match": "all",
+        "conjunction": False,
         "status": "measured",
     },
     {
         "id": "brand_typosquat",
-        "description": "Registered domain or hyphenated piece within Levenshtein distance 1-2 of target brand.",
-        "reason": "Domain resembles a targeted brand (Levenshtein edit distance 1-2)",
+        "description": "Registered domain or hyphenated piece (len >= 6) within Levenshtein distance 1-2 of target brand (len >= 6).",
+        "reason": "Domain resembles a targeted brand (Levenshtein edit distance 1-2, len>=6)",
         "features": ["brand_typosquat_levenshtein"],
         "match": "all",
+        "conjunction": False,
         "status": "measured",
     },
     {
@@ -72,11 +85,12 @@ MEASURED_RULE_SPECS: tuple[dict[str, Any], ...] = (
         "reason": "Generated or high-entropy subdomain on a free/cloud hosting platform",
         "features": ["random_label_on_hosting_platform"],
         "match": "all",
+        "conjunction": False,
         "status": "measured",
     },
     {
         "id": "hosting_random_label_corroborated",
-        "description": "Random label on hosting platform corroborated by brand term, 32+ hex segment, or credential lure keyword.",
+        "description": "Explicit conjunction: random hosting-platform label corroborated by brand term, 32+ hex segment, or credential lure keyword.",
         "reason": "Generated hosting-platform subdomain combined with brand, hex tracking segment, or credential lure term",
         "features": [
             "random_label_on_hosting_platform",
@@ -85,6 +99,7 @@ MEASURED_RULE_SPECS: tuple[dict[str, Any], ...] = (
             "credential_lure_keyword",
         ],
         "match": "first_and_any_rest",
+        "conjunction": True,
         "status": "measured",
     },
     {
@@ -93,6 +108,7 @@ MEASURED_RULE_SPECS: tuple[dict[str, Any], ...] = (
         "reason": "Foreign registered domain embedded in URL path",
         "features": ["embedded_domain_in_path"],
         "match": "all",
+        "conjunction": False,
         "status": "measured",
     },
     {
@@ -101,6 +117,7 @@ MEASURED_RULE_SPECS: tuple[dict[str, Any], ...] = (
         "reason": "Email address embedded in URL path or query parameters",
         "features": ["email_in_path_or_query"],
         "match": "all",
+        "conjunction": False,
         "status": "measured",
     },
     {
@@ -109,6 +126,7 @@ MEASURED_RULE_SPECS: tuple[dict[str, Any], ...] = (
         "reason": "Base64-padded payload chunk in path segment or query value",
         "features": ["base64_chunk_ending_equals"],
         "match": "all",
+        "conjunction": False,
         "status": "measured",
     },
     {
@@ -117,6 +135,7 @@ MEASURED_RULE_SPECS: tuple[dict[str, Any], ...] = (
         "reason": "Long (32+ char) hexadecimal identifier in URL path or query",
         "features": ["long_hex_segment"],
         "match": "all",
+        "conjunction": False,
         "status": "measured",
     },
     {
@@ -125,6 +144,7 @@ MEASURED_RULE_SPECS: tuple[dict[str, Any], ...] = (
         "reason": "Domain uses high-abuse free or low-cost TLD category",
         "features": ["suspicious_tld"],
         "match": "all",
+        "conjunction": False,
         "status": "measured",
     },
 )

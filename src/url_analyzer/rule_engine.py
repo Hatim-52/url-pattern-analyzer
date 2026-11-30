@@ -49,6 +49,7 @@ class RuleDefinition(BaseModel):
     reason: str = Field(min_length=5)
     features: list[str] = Field(min_length=1)
     match: RuleMatchLiteral = "all"
+    conjunction: bool = False
     status: RuleStatusLiteral
     enabled: bool = True
 
@@ -66,6 +67,10 @@ class RuleDefinition(BaseModel):
     def _forbid_allowlist_and_negative_patterns(self) -> "RuleDefinition":
         if self.weight < 0:
             raise ValueError(f"Negative weights are forbidden (rule {self.id!r}: {self.weight}).")
+        if self.conjunction and (len(self.features) < 2 or self.match == "any"):
+            raise ValueError(
+                f"Conjunction rule {self.id!r} must combine >= 2 independent signals with 'all' or 'first_and_any_rest'."
+            )
         check_text = f"{self.id} {self.description} {' '.join(self.features)}".lower()
         for bad in _DISALLOWED_RULE_TERMS:
             if bad in check_text:
@@ -94,6 +99,15 @@ class RulesConfig(BaseModel):
             if rule.id in seen_ids:
                 raise ValueError(f"Duplicate rule id: {rule.id!r}")
             seen_ids.add(rule.id)
+            if self.version >= 3 and not rule.conjunction:
+                if rule.weight > 60:
+                    raise ValueError(
+                        f"Rule {rule.id!r} weight {rule.weight} exceeds v3 single-rule cap of 60."
+                    )
+                if rule.weight >= self.flag_threshold:
+                    raise ValueError(
+                        f"Non-conjunction rule {rule.id!r} cannot reach flag_threshold {self.flag_threshold} alone."
+                    )
         return self
 
 
@@ -346,8 +360,6 @@ def verify_rules_lock(
     if not feat_path.exists():
         raise ValueError(f"Features file missing for lock verification: {feat_path}")
 
-    cfg = RuleEngine.from_yaml(rules_path).config
-
     actual_rules_sha = compute_file_sha256(rules_path)
     expected_rules_sha = str(lock_data.get("rules_sha256") or lock_data.get("sha256") or "")
     if actual_rules_sha != expected_rules_sha or str(lock_data.get("sha256", "")) != expected_rules_sha:
@@ -355,6 +367,8 @@ def verify_rules_lock(
             f"Rules integrity check failed for {rules_path}: "
             f"expected sha256={expected_rules_sha}, got {actual_rules_sha}"
         )
+
+    cfg = RuleEngine.from_yaml(rules_path).config
 
     actual_feat_sha = compute_file_sha256(feat_path)
     expected_feat_sha = str(lock_data.get("features_sha256", ""))
