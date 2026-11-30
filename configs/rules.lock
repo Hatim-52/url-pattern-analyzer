@@ -1,11 +1,11 @@
 {
   "lock_version": 2,
-  "rules_version": 2,
+  "rules_version": 3,
   "rules_file": "configs/rules.yaml",
-  "sha256": "5a312eb1683233996c1c1aeb842bfe6534c56a847f233d6e59ad9849cb869947",
-  "rules_sha256": "5a312eb1683233996c1c1aeb842bfe6534c56a847f233d6e59ad9849cb869947",
+  "sha256": "85f5337db750e4c977fc829426958cece8095894ce27dee06d181b4144642693",
+  "rules_sha256": "85f5337db750e4c977fc829426958cece8095894ce27dee06d181b4144642693",
   "features_file": "src/url_analyzer/features.py",
-  "features_sha256": "1ec908561428419b00efce5cb90ef4b733be81193ab1be75fec5fdce0f472262",
+  "features_sha256": "285e41d539e506c4c57f734b4303e2ee99270f83f5afec602528b5c7bb741033",
   "list_files_dir": "configs/lists",
   "list_files": {
     "configs/lists/brands.json": "baca41310025e2abf393154d879e961cc18c38441e17705a835335d2c522904c",
@@ -21,8 +21,8 @@
   "borderline_low": 40,
   "borderline_high": 70,
   "seed": 42,
-  "git_commit": "9a651ed598996776822e0a9ec2c8b330f3451021",
-  "measured_rules": 11,
+  "git_commit": "eee0ea60e2c3b95930fdec342678e6a033b86fdd",
+  "measured_rules": 12,
   "prior_only_rules": 6,
-  "lock_sha256": "46d60e3c58401fde5a549c8f66ad69b3e7311c733271ff66e04a7e363a8da0fe"
+  "lock_sha256": "48982b976f8fee2c92ed0ae32e72d9e3e028a55d6ab95471642d2413a2f28624"
 }
