@@ -58,6 +58,16 @@ def test_precision_at_prior_ratio_and_cluster_bootstrap() -> None:
     assert boot["fpr_ci_95"][0] == 0.0
     assert boot["fpr_ci_95"][1] > 0.35
 
+    # Zero-event case: FP == 0 drops degenerate [0, 0] bootstrap interval & reports Wilson + rule-of-three bounds.
+    from url_analyzer.evaluation import summarize_binary_classification
+
+    pred_zero_fp = np.array([True, True, True, False, False, False] + [False] * 13, dtype=bool)
+    zero_summary = summarize_binary_classification(records, y_true, pred_zero_fp, n_boot=200, seed=42)
+    assert zero_summary["fpr_cluster_bootstrap_ci_95"] is None
+    assert zero_summary["precision_cluster_bootstrap_ci_95"] is None
+    assert zero_summary["fpr_rule_of_three_upper_95"] == round(3.0 / 13.0, 6)
+    assert zero_summary["fpr_wilson_upper_bound_95"] == zero_summary["fpr_wilson_ci_95"][1]
+
 
 def test_tp_attribution_and_loro_ablation() -> None:
     engine = RuleEngine.from_yaml(_REPO_ROOT / "configs" / "rules.yaml")
@@ -103,6 +113,8 @@ def test_evaluate_holdout_guards_and_synthetic_end_to_end(tmp_path: Path) -> Non
     subprocess.run(["git", "-C", str(repo), "commit", "-m", "init"], check=True, capture_output=True)
     lock_path = cfg_dir / "rules.lock"
     write_rules_lock(rules_copy, lock_path, features_path=feat_copy, lists_dir=lists_dir, repo_root=repo, seed=42)
+    subprocess.run(["git", "-C", str(repo), "add", "configs/rules.lock"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-m", "freeze v2"], check=True, capture_output=True)
 
     # Synthetic train/test/pool (minimum 5+ clusters for 5-fold StratifiedGroupKFold).
     train_rows = []
@@ -201,6 +213,41 @@ def test_evaluate_holdout_guards_and_synthetic_end_to_end(tmp_path: Path) -> Non
     assert not out_p.exists()
     feat_copy.write_text(orig_feat, encoding="utf-8")
 
+    # Guard 2: missing frozen tag must refuse.
+    with pytest.raises(ValueError, match="does not exist"):
+        mod.run_holdout_evaluation(
+            train_path=train_p,
+            test_path=test_p,
+            pool_path=pool_p,
+            rules_path=rules_copy,
+            lock_path=lock_path,
+            out_json=out_p,
+            features_path=feat_copy,
+            lists_dir=lists_dir,
+            repo_root=repo,
+            n_boot=50,
+        )
+    assert not out_p.exists()
+
+    # Tag HEAD cleanly, then verify dirty working tree refuses.
+    subprocess.run(["git", "-C", str(repo), "tag", "rules-v2-frozen"], check=True, capture_output=True)
+    untracked = repo / "untracked_temp.txt"
+    untracked.write_text("dirty\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="not clean"):
+        mod.run_holdout_evaluation(
+            train_path=train_p,
+            test_path=test_p,
+            pool_path=pool_p,
+            rules_path=rules_copy,
+            lock_path=lock_path,
+            out_json=out_p,
+            features_path=feat_copy,
+            lists_dir=lists_dir,
+            repo_root=repo,
+            n_boot=50,
+        )
+    untracked.unlink()
+
     # Successful single-shot run on synthetic fixture.
     res = mod.run_holdout_evaluation(
         train_path=train_p,
@@ -216,12 +263,16 @@ def test_evaluate_holdout_guards_and_synthetic_end_to_end(tmp_path: Path) -> Non
     )
     assert out_p.exists()
     assert res["lock"]["lock_version"] == 2
+    assert res["frozen_tag"] == "rules-v2-frozen"
+    assert len(res["git_head_commit"]) == 40
     assert res["headline"]["balanced_test"]["confusion_matrix"] == {"tp": 1, "fp": 0, "fn": 1, "tn": 2}
+    assert res["headline"]["balanced_test"]["fpr_cluster_bootstrap_ci_95"] is None
+    assert "fpr_rule_of_three_upper_95" in res["headline"]["balanced_test"]
     assert res["headline"]["breakdowns"]["borderline_counts"]["test_benign"] == 1
     assert "std_l1_logreg" in res["baselines_train_only"]
     assert "shallow_decision_tree" in res["baselines_train_only"]
 
-    # Guard 2: second run refused when holdout_result.json already exists.
+    # Guard 3: second run refused when holdout_result.json already exists.
     with pytest.raises(FileExistsError, match="already exists"):
         mod.run_holdout_evaluation(
             train_path=train_p,
@@ -235,3 +286,23 @@ def test_evaluate_holdout_guards_and_synthetic_end_to_end(tmp_path: Path) -> Non
             repo_root=repo,
             n_boot=50,
         )
+
+    # Dry-run-on-train runs identical pipeline twice without test/pool files & never triggers already-exists guard.
+    dry_out = tmp_path / "dry_run_train.json"
+    for _ in range(2):
+        dry = mod.run_holdout_evaluation(
+            train_path=train_p,
+            test_path=None,
+            pool_path=None,
+            rules_path=rules_copy,
+            lock_path=lock_path,
+            out_json=dry_out,
+            features_path=feat_copy,
+            lists_dir=lists_dir,
+            repo_root=repo,
+            n_boot=50,
+            dry_run_on_train=True,
+        )
+        assert dry["evaluation_status"] == "dry_run_on_train"
+        assert dry["dataset_sizes"]["test_total"] == len(train_rows)
+        assert dry["dataset_sizes"]["benign_pool_total"] == 15

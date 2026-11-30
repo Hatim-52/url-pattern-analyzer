@@ -49,17 +49,37 @@ def _record_path_template(rec: Mapping[str, object]) -> str:
 
 def _format_rate_dict(hits: int, total: int, borderline: int | None = None) -> dict[str, Any]:
     ci = wilson_ci_95(hits, total)
-    out: dict[str, Any] = {
-        "hits": hits,
-        "total": total,
-        "rate": round(ci[0], 6) if ci else None,
-        "wilson_ci_95": [round(ci[1], 6), round(ci[2], 6)] if ci else None,
-        "formatted": (
-            f"{hits}/{total} ({100.0 * ci[0]:.2f}% [{100.0 * ci[1]:.2f}%, {100.0 * ci[2]:.2f}%])"
-            if ci
-            else "unmeasured (n=0)"
-        ),
-    }
+    if ci is None:
+        out: dict[str, Any] = {
+            "hits": hits,
+            "total": total,
+            "rate": None,
+            "wilson_ci_95": None,
+            "formatted": "unmeasured (n=0)",
+        }
+    elif hits == 0:
+        r3_upper = min(1.0, 3.0 / total)
+        out = {
+            "hits": 0,
+            "total": total,
+            "zero_events": True,
+            "rate": 0.0,
+            "wilson_ci_95": [0.0, round(ci[2], 6)],
+            "wilson_upper_bound_95": round(ci[2], 6),
+            "rule_of_three_upper_95": round(r3_upper, 6),
+            "formatted": (
+                f"0/{total} (0.00%; Wilson<={100.0 * ci[2]:.2f}%, rule-of-3<={100.0 * r3_upper:.2f}%)"
+            ),
+        }
+    else:
+        out = {
+            "hits": hits,
+            "total": total,
+            "zero_events": False,
+            "rate": round(ci[0], 6),
+            "wilson_ci_95": [round(ci[1], 6), round(ci[2], 6)],
+            "formatted": f"{hits}/{total} ({100.0 * ci[0]:.2f}% [{100.0 * ci[1]:.2f}%, {100.0 * ci[2]:.2f}%])",
+        }
     if borderline is not None:
         out["borderline_count"] = borderline
     return out
@@ -75,9 +95,8 @@ def cluster_bootstrap_metrics(
 ) -> dict[str, Any]:
     """Compute 95% cluster-bootstrap CIs by resampling registered domains with replacement.
 
-    Resamples malicious registered-domain clusters and benign registered-domain clusters
-    within each class separately so bootstrap draws preserve non-empty class denominators
-    while faithfully reflecting intra-domain URL correlation.
+    Drops any bootstrap interval whose event count is 0 (degenerate zero-width interval);
+    callers report Wilson upper bound and rule-of-three instead for zero-event strata.
     """
     mal_clusters_map: dict[str, list[int]] = {}
     ben_clusters_map: dict[str, list[int]] = {}
@@ -95,15 +114,38 @@ def cluster_bootstrap_metrics(
 
     n_mal_dom = len(mal_hits)
     n_ben_dom = len(ben_hits)
-    rng = np.random.default_rng(seed)
+    total_mal_events = int(np.sum(mal_hits)) if n_mal_dom > 0 else 0
+    total_ben_events = int(np.sum(ben_hits)) if n_ben_dom > 0 else 0
 
+    out: dict[str, Any] = {
+        "n_boot": n_boot,
+        "seed": seed,
+        "n_mal_domains": n_mal_dom,
+        "n_ben_domains": n_ben_dom,
+        "fpr_ci_95": None,
+    }
+    if total_ben_events == 0:
+        out["fpr_dropped_reason"] = "zero_events (degenerate bootstrap interval omitted)"
+    if n_mal_dom > 0:
+        out["recall_ci_95"] = None
+        out["precision_ci_95"] = None
+        out["f1_ci_95"] = None
+        if total_mal_events == 0:
+            out["mal_dropped_reason"] = "zero_events (degenerate bootstrap interval omitted)"
+        elif total_ben_events == 0:
+            out["precision_dropped_reason"] = "zero_fp_events (degenerate [1.0, 1.0] bootstrap interval omitted)"
+
+    if (total_ben_events == 0) and (total_mal_events == 0):
+        return out
+
+    rng = np.random.default_rng(seed)
     fpr_draws = np.zeros(n_boot, dtype=np.float64)
     recall_draws = np.zeros(n_boot, dtype=np.float64)
     prec_draws = np.zeros(n_boot, dtype=np.float64)
     f1_draws = np.zeros(n_boot, dtype=np.float64)
 
     for b in range(n_boot):
-        if n_ben_dom > 0:
+        if n_ben_dom > 0 and total_ben_events > 0:
             ben_idx = rng.integers(0, n_ben_dom, size=n_ben_dom)
             fp_b = int(np.sum(ben_hits[ben_idx]))
             ben_b = int(np.sum(ben_sizes[ben_idx]))
@@ -114,7 +156,7 @@ def cluster_bootstrap_metrics(
 
         fpr_draws[b] = fpr_b
 
-        if n_mal_dom > 0:
+        if n_mal_dom > 0 and total_mal_events > 0:
             mal_idx = rng.integers(0, n_mal_dom, size=n_mal_dom)
             tp_b = int(np.sum(mal_hits[mal_idx]))
             mal_b = int(np.sum(mal_sizes[mal_idx]))
@@ -134,17 +176,13 @@ def cluster_bootstrap_metrics(
         lo, hi = np.percentile(arr, [2.5, 97.5])
         return [round(float(lo), 6), round(float(hi), 6)]
 
-    out: dict[str, Any] = {
-        "n_boot": n_boot,
-        "seed": seed,
-        "n_mal_domains": n_mal_dom,
-        "n_ben_domains": n_ben_dom,
-        "fpr_ci_95": _ci_bounds(fpr_draws),
-    }
-    if n_mal_dom > 0:
+    if n_ben_dom > 0 and total_ben_events > 0:
+        out["fpr_ci_95"] = _ci_bounds(fpr_draws)
+    if n_mal_dom > 0 and total_mal_events > 0:
         out["recall_ci_95"] = _ci_bounds(recall_draws)
-        out["precision_ci_95"] = _ci_bounds(prec_draws)
         out["f1_ci_95"] = _ci_bounds(f1_draws)
+        if total_ben_events > 0:
+            out["precision_ci_95"] = _ci_bounds(prec_draws)
     return out
 
 
@@ -156,7 +194,7 @@ def precision_at_prior_ratio(
     *,
     ratio: float = 100.0,
 ) -> dict[str, Any]:
-    """Compute Bayes precision at 1:``ratio`` mal:ben prevalence from Recall and FPR + Wilson bounds."""
+    """Compute Bayes precision at 1:``ratio`` mal:ben prevalence from Recall and FPR + Wilson/R3 bounds."""
     tpr_ci = wilson_ci_95(tp, mal_total) or (0.0, 0.0, 0.0)
     fpr_ci = wilson_ci_95(fp, ben_total) or (0.0, 0.0, 0.0)
     tpr, tpr_lo, tpr_hi = tpr_ci
@@ -169,7 +207,7 @@ def precision_at_prior_ratio(
     else:
         upper_bound = _safe_div(tpr_hi, tpr_hi + ratio * fpr_lo)
 
-    return {
+    out: dict[str, Any] = {
         "ratio": f"1:{int(ratio)}",
         "formula": "TPR / (TPR + ratio * FPR)",
         "recall": round(tpr, 6),
@@ -180,6 +218,12 @@ def precision_at_prior_ratio(
         "wilson_lower_bound": round(lower_bound, 6),
         "wilson_upper_bound": round(upper_bound, 6),
     }
+    if fp == 0 and ben_total > 0:
+        r3_fpr_hi = min(1.0, 3.0 / ben_total)
+        out["fpr_wilson_upper_bound_95"] = round(fpr_hi, 6)
+        out["fpr_rule_of_three_upper_95"] = round(r3_fpr_hi, 6)
+        out["rule_of_three_lower_bound"] = round(_safe_div(tpr_lo, tpr_lo + ratio * r3_fpr_hi), 6)
+    return out
 
 
 def summarize_binary_classification(
@@ -190,7 +234,7 @@ def summarize_binary_classification(
     n_boot: int = 2000,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Compute precision, recall, F1, FPR, confusion matrix, Wilson 95% CIs, and cluster-bootstrap CIs."""
+    """Compute precision, recall, F1, FPR, confusion matrix, Wilson/rule-of-3 CIs, and cluster-bootstrap CIs."""
     mal_mask = y_true == 1
     ben_mask = y_true == 0
     tp = int(np.sum(pred_flags & mal_mask))
@@ -224,6 +268,11 @@ def summarize_binary_classification(
             "n_ben_domains": boot["n_ben_domains"],
         },
     }
+    if fp == 0 and ben_total > 0:
+        out["fpr_wilson_upper_bound_95"] = round(fpr_w[2], 6)
+        out["fpr_rule_of_three_upper_95"] = round(min(1.0, 3.0 / ben_total), 6)
+        out["fpr_cluster_bootstrap_note"] = boot.get("fpr_dropped_reason", "dropped (zero events)")
+
     if mal_total > 0:
         out.update(
             {
@@ -238,6 +287,14 @@ def summarize_binary_classification(
                 "f1_cluster_bootstrap_ci_95": boot["f1_ci_95"],
             }
         )
+        if tp == 0:
+            out["recall_wilson_upper_bound_95"] = round(rec_w[2], 6)
+            out["recall_rule_of_three_upper_95"] = round(min(1.0, 3.0 / mal_total), 6)
+            out["mal_cluster_bootstrap_note"] = boot.get("mal_dropped_reason", "dropped (zero events)")
+        elif fp == 0:
+            out["precision_cluster_bootstrap_note"] = boot.get(
+                "precision_dropped_reason", "dropped (zero false-positive events)"
+            )
     return out
 
 

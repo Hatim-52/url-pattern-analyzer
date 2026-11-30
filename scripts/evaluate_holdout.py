@@ -12,6 +12,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import subprocess
+import tempfile
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -38,6 +41,74 @@ from url_analyzer.rule_trainer import (
     load_train_only_records,
     run_grouped_cv_comparison,
 )
+
+
+def _safe_auc(y_true: np.ndarray, scores: np.ndarray) -> float | None:
+    if len(set(y_true.tolist())) < 2:
+        return None
+    return round(float(roc_auc_score(y_true, scores)), 6)
+
+
+def _atomic_write_json(out_path: Path, payload: Mapping[str, object]) -> None:
+    """Write JSON atomically via a temporary file in ``out_path.parent`` and rename."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(
+        dir=out_path.parent,
+        prefix=f".{out_path.stem}_",
+        suffix=".tmp",
+    )
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(payload, indent=2) + "\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp_path, out_path)
+    except Exception:
+        if tmp_path.exists():
+            tmp_path.unlink()
+        raise
+
+
+def _verify_release_git_state(repo_root: Path, required_tag: str = "rules-v2-frozen") -> str:
+    """Require a clean git working tree and ``required_tag`` pointing directly to HEAD."""
+    head_proc = subprocess.run(
+        ["git", "-C", str(repo_root), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if head_proc.returncode != 0 or not head_proc.stdout.strip():
+        raise ValueError(f"Cannot resolve git HEAD in {repo_root}: {head_proc.stderr.strip()}")
+    head_commit = head_proc.stdout.strip()
+
+    porcelain = subprocess.run(
+        ["git", "-C", str(repo_root), "status", "--porcelain"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if porcelain.returncode != 0:
+        raise ValueError(f"git status check failed in {repo_root}: {porcelain.stderr.strip()}")
+    if porcelain.stdout.strip():
+        raise ValueError(
+            "Refusing real holdout run: git working tree is not clean (git status --porcelain is non-empty)."
+        )
+
+    tag_proc = subprocess.run(
+        ["git", "-C", str(repo_root), "rev-parse", "--verify", f"refs/tags/{required_tag}^{{commit}}"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if tag_proc.returncode != 0 or not tag_proc.stdout.strip():
+        raise ValueError(f"Refusing real holdout run: git tag {required_tag!r} does not exist.")
+    tag_commit = tag_proc.stdout.strip()
+    if tag_commit != head_commit:
+        raise ValueError(
+            f"Refusing real holdout run: git tag {required_tag!r} ({tag_commit}) does not point at HEAD ({head_commit})."
+        )
+    return head_commit
 
 
 def _load_jsonl(path: Path) -> list[dict[str, object]]:
@@ -101,7 +172,7 @@ def _evaluate_score_mode(
     combined_flags = np.concatenate([test_flags, pool_flags])
 
     bal_summary = summarize_binary_classification(test_records, y_test, test_flags, n_boot=n_boot, seed=seed)
-    bal_summary["auc"] = round(float(roc_auc_score(y_test, test_scores)), 6)
+    bal_summary["auc"] = _safe_auc(y_test, test_scores)
     bal_cm = bal_summary["confusion_matrix"]
     bal_summary["precision_at_1_to_100"] = precision_at_prior_ratio(
         bal_cm["tp"],
@@ -128,7 +199,7 @@ def _evaluate_score_mode(
         n_boot=n_boot,
         seed=seed,
     )
-    comb_summary["auc"] = round(float(roc_auc_score(y_combined, combined_scores)), 6)
+    comb_summary["auc"] = _safe_auc(y_combined, combined_scores)
     comb_cm = comb_summary["confusion_matrix"]
     comb_summary["precision_at_1_to_100"] = precision_at_prior_ratio(
         comb_cm["tp"],
@@ -229,7 +300,7 @@ def _evaluate_train_fitted_baselines(
         comb_flags = comb_scores >= threshold
 
         bal = summarize_binary_classification(test_records, y_test, test_flags, n_boot=n_boot, seed=seed)
-        bal["auc"] = round(float(roc_auc_score(y_test, test_scores)), 6)
+        bal["auc"] = _safe_auc(y_test, test_scores)
         bal_cm = bal["confusion_matrix"]
         bal["precision_at_1_to_100"] = precision_at_prior_ratio(
             bal_cm["tp"],
@@ -241,7 +312,7 @@ def _evaluate_train_fitted_baselines(
 
         pool = summarize_binary_classification(pool_records, y_pool, pool_flags, n_boot=n_boot, seed=seed)
         comb = summarize_binary_classification(combined_records, y_combined, comb_flags, n_boot=n_boot, seed=seed)
-        comb["auc"] = round(float(roc_auc_score(y_combined, comb_scores)), 6)
+        comb["auc"] = _safe_auc(y_combined, comb_scores)
         comb_cm = comb["confusion_matrix"]
         comb["precision_at_1_to_100"] = precision_at_prior_ratio(
             comb_cm["tp"],
@@ -264,8 +335,8 @@ def _evaluate_train_fitted_baselines(
 def run_holdout_evaluation(
     *,
     train_path: Path,
-    test_path: Path,
-    pool_path: Path,
+    test_path: Path | None,
+    pool_path: Path | None,
     rules_path: Path,
     lock_path: Path,
     out_json: Path,
@@ -273,12 +344,24 @@ def run_holdout_evaluation(
     lists_dir: Path | None = None,
     repo_root: Path | None = None,
     n_boot: int = 2000,
+    dry_run_on_train: bool = False,
+    required_tag: str = "rules-v2-frozen",
 ) -> dict[str, Any]:
-    """Verify frozen lock and one-shot output guard, then run full Phase 6 evaluation."""
-    if out_json.exists():
-        raise FileExistsError(
-            f"Refusing to run holdout evaluation: {out_json} already exists (test set may only be evaluated once)."
-        )
+    """Verify release/lock/one-shot guards, run evaluation, and atomically write JSON."""
+    eff_root = (
+        repo_root.resolve()
+        if repo_root is not None
+        else (rules_path.resolve().parent.parent if rules_path.resolve().parent.name == "configs" else Path.cwd())
+    )
+
+    if dry_run_on_train:
+        if out_json.name == "holdout_result.json":
+            raise ValueError("Refusing to write --dry-run-on-train output to holdout_result.json.")
+    else:
+        if out_json.exists():
+            raise FileExistsError(
+                f"Refusing to run holdout evaluation: {out_json} already exists (test set may only be evaluated once)."
+            )
 
     lock_data = verify_rules_lock(
         rules_path,
@@ -286,7 +369,7 @@ def run_holdout_evaluation(
         features_path=features_path,
         lists_dir=lists_dir,
         repo_root=repo_root,
-        verify_git=True,
+        verify_git=not dry_run_on_train,
     )
     engine = RuleEngine.from_locked(
         rules_path,
@@ -294,13 +377,33 @@ def run_holdout_evaluation(
         features_path=features_path,
         lists_dir=lists_dir,
         repo_root=repo_root,
-        verify_git=True,
+        verify_git=not dry_run_on_train,
     )
+
+    if dry_run_on_train:
+        head_proc = subprocess.run(
+            ["git", "-C", str(eff_root), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        head_commit = head_proc.stdout.strip() if head_proc.returncode == 0 else "unknown"
+    else:
+        head_commit = _verify_release_git_state(eff_root, required_tag=required_tag)
+
     seed = int(lock_data["seed"])
 
     train_records = load_train_only_records(train_path)
-    test_records = _load_jsonl(test_path)
-    pool_records = _load_jsonl(pool_path)
+    if dry_run_on_train:
+        test_records = list(train_records)
+        pool_records = [r for r in train_records if int(r["label"]) == 0]
+    else:
+        if test_path is None or pool_path is None:
+            raise ValueError("test_path and pool_path are required for real holdout evaluation.")
+        if test_path.resolve() == train_path.resolve() or pool_path.resolve() == train_path.resolve():
+            raise ValueError("Refusing real holdout run when test_path or pool_path points to train_path.")
+        test_records = _load_jsonl(test_path)
+        pool_records = _load_jsonl(pool_path)
 
     test_feats = extract_features_matrix(test_records)
     pool_feats = extract_features_matrix(pool_records)
@@ -327,8 +430,8 @@ def run_holdout_evaluation(
     )
 
     records_with_split = [
-        *[("balanced_test", rec, feats) for rec, feats in zip(test_records, test_feats)],
-        *[("benign_pool", rec, feats) for rec, feats in zip(pool_records, pool_feats)],
+        *[("balanced_test" if not dry_run_on_train else "dry_run_train_as_test", rec, feats) for rec, feats in zip(test_records, test_feats)],
+        *[("benign_pool" if not dry_run_on_train else "dry_run_train_benign_as_pool", rec, feats) for rec, feats in zip(pool_records, pool_feats)],
     ]
     top_errors = collect_top_errors(records_with_split, engine, limit=10)
 
@@ -343,7 +446,9 @@ def run_holdout_evaluation(
     )
 
     result: dict[str, Any] = {
-        "evaluation_status": "confirmatory_single_shot",
+        "evaluation_status": "dry_run_on_train" if dry_run_on_train else "confirmatory_single_shot",
+        "git_head_commit": head_commit,
+        "frozen_tag": required_tag if not dry_run_on_train else None,
         "lock": lock_data,
         "dataset_sizes": {
             "train_total": len(train_records),
@@ -359,8 +464,7 @@ def run_holdout_evaluation(
         "baselines_train_only": baselines,
     }
 
-    out_json.parent.mkdir(parents=True, exist_ok=True)
-    out_json.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    _atomic_write_json(out_json, result)
     return result
 
 
@@ -373,22 +477,33 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--pool-path", type=Path, default=Path("data/processed/test_benign_pool.jsonl"))
     parser.add_argument("--rules-path", type=Path, default=Path("configs/rules.yaml"))
     parser.add_argument("--lock-path", type=Path, default=Path("configs/rules.lock"))
-    parser.add_argument("--out-json", type=Path, default=Path("reports/holdout_result.json"))
+    parser.add_argument("--out-json", type=Path, default=None)
     parser.add_argument("--n-boot", type=int, default=2000)
+    parser.add_argument(
+        "--dry-run-on-train",
+        action="store_true",
+        help="Run identical code path on train.jsonl (and benign train as pool) -> reports/dry_run_train.json.",
+    )
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
+    out_json = (
+        args.out_json
+        if args.out_json is not None
+        else (Path("reports/dry_run_train.json") if args.dry_run_on_train else Path("reports/holdout_result.json"))
+    )
     try:
         res = run_holdout_evaluation(
             train_path=args.train_path,
-            test_path=args.test_path,
-            pool_path=args.pool_path,
+            test_path=None if args.dry_run_on_train else args.test_path,
+            pool_path=None if args.dry_run_on_train else args.pool_path,
             rules_path=args.rules_path,
             lock_path=args.lock_path,
-            out_json=args.out_json,
+            out_json=out_json,
             n_boot=args.n_boot,
+            dry_run_on_train=args.dry_run_on_train,
         )
     except (FileExistsError, ValueError) as exc:
         raise SystemExit(f"Holdout evaluation refused: {exc}") from exc
@@ -396,17 +511,18 @@ def main() -> None:
     h_bal = res["headline"]["balanced_test"]
     h_pool = res["headline"]["benign_pool"]
     h_comb = res["headline"]["combined_holdout"]
-    print(f"=== PHASE 6 HOLDOUT RESULT (lock_sha256={res['lock']['lock_sha256']}) ===")
+    mode_lbl = "DRY RUN ON TRAIN" if args.dry_run_on_train else "PHASE 6 HOLDOUT RESULT"
+    print(f"=== {mode_lbl} (lock_sha256={res['lock']['lock_sha256']}, head={res['git_head_commit']}) ===")
     print(
-        f"Balanced test ({h_bal['mal_total']}/{h_bal['ben_total']}): "
+        f"Balanced ({h_bal['mal_total']}/{h_bal['ben_total']}): "
         f"P={100*h_bal['precision']:.2f}%, R={100*h_bal['recall']:.2f}%, "
         f"F1={100*h_bal['f1']:.2f}%, FPR={100*h_bal['fpr']:.2f}%"
     )
     print(
-        f"Benign pool ({h_pool['ben_total']}): FPR={100*h_pool['fpr']:.2f}% | "
+        f"Pool ({h_pool['ben_total']}): FPR={100*h_pool['fpr']:.2f}% | "
         f"Combined ({h_comb['mal_total']}/{h_comb['ben_total']}): FPR={100*h_comb['fpr']:.2f}%"
     )
-    print(f"Saved full holdout report to {args.out_json}")
+    print(f"Saved report to {out_json}")
 
 
 if __name__ == "__main__":

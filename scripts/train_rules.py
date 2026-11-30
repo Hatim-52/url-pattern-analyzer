@@ -133,9 +133,13 @@ def _print_yaml_eval(yaml_eval: dict[str, Any]) -> None:
 
     if "cluster_bootstrap_fpr_ci_95" in yaml_eval:
         boot = yaml_eval["cluster_bootstrap_fpr_ci_95"]
+        if boot.get("fpr_ci_95") is not None:
+            ci_str = f"[{100.0 * boot['fpr_ci_95'][0]:.2f}%, {100.0 * boot['fpr_ci_95'][1]:.2f}%]"
+        else:
+            ci_str = f"dropped ({boot.get('fpr_dropped_reason', 'zero_events')})"
         print(
             f"\n  [CLUSTER BOOTSTRAP BY REGISTERED DOMAIN (n_domains={boot['n_ben_domains']}, n_boot={boot['n_boot']})] "
-            f"FPR 95% CI=[{100.0 * boot['fpr_ci_95'][0]:.2f}%, {100.0 * boot['fpr_ci_95'][1]:.2f}%]"
+            f"FPR 95% CI={ci_str}"
         )
     if "benign_false_positives" in yaml_eval:
         fps = yaml_eval["benign_false_positives"]
