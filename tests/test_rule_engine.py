@@ -1,6 +1,8 @@
 """Unit tests for Phase 5 YAML rule engine, individual rules (11 measured + 6 prior_only), and trainer."""
 
 import importlib.util
+import json
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -253,23 +255,130 @@ def test_private_loopback_link_local_ips_never_trigger_ip_rules() -> None:
         assert "ip_host_or_nondefault_port" not in ids
 
 
-def test_rules_lock_write_and_tamper_detection(tmp_path: Path) -> None:
-    rules_copy = tmp_path / "rules.yaml"
+def _init_temp_lock_repo(tmp_path: Path) -> tuple[Path, Path, Path, Path, Path]:
+    repo = tmp_path / "repo"
+    cfg_dir = repo / "configs"
+    lists_dir = cfg_dir / "lists"
+    feat_dir = repo / "src" / "url_analyzer"
+    cfg_dir.mkdir(parents=True)
+    lists_dir.mkdir(parents=True)
+    feat_dir.mkdir(parents=True)
+
+    rules_copy = cfg_dir / "rules.yaml"
     rules_copy.write_text(_RULES_YAML.read_text(encoding="utf-8"), encoding="utf-8")
-    lock_path = tmp_path / "rules.lock"
+    feat_src = Path(__file__).resolve().parents[1] / "src" / "url_analyzer" / "features.py"
+    feat_copy = feat_dir / "features.py"
+    feat_copy.write_text(feat_src.read_text(encoding="utf-8"), encoding="utf-8")
 
-    lock = write_rules_lock(rules_copy, lock_path, seed=42)
+    orig_lists = Path(__file__).resolve().parents[1] / "configs" / "lists"
+    for src_file in sorted(orig_lists.glob("*")):
+        (lists_dir / src_file.name).write_text(src_file.read_text(encoding="utf-8"), encoding="utf-8")
+
+    subprocess.run(["git", "-C", str(repo), "init"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.email", "test@example.com"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.name", "Test User"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo), "add", "."], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-m", "initial frozen inputs"], check=True, capture_output=True)
+    lock_path = cfg_dir / "rules.lock"
+    return repo, rules_copy, lock_path, feat_copy, lists_dir
+
+
+def test_pre_declared_thin_evidence_policy_suspicious_tld() -> None:
+    engine = RuleEngine.from_yaml(_RULES_YAML)
+    by_id = {r.id: r for r in engine.config.rules}
+    assert engine.config.version >= 2
+    assert by_id["suspicious_tld"].weight == 45
+    assert by_id["suspicious_tld"].weight < engine.config.flag_threshold
+    # Single suspicious_tld hit must now fall in borderline [40, 70), never flag alone.
+    res = engine.score("https://portal-example.xyz/login")
+    assert res["headline_score"] == 45
+    assert res["headline_decision"] == "borderline"
+
+
+def test_rules_lock_v2_detects_tampering_across_all_frozen_inputs(tmp_path: Path) -> None:
+    repo, rules_copy, lock_path, feat_copy, lists_dir = _init_temp_lock_repo(tmp_path)
+
+    lock = write_rules_lock(
+        rules_copy,
+        lock_path,
+        features_path=feat_copy,
+        lists_dir=lists_dir,
+        repo_root=repo,
+        seed=42,
+    )
+    assert lock["lock_version"] == 2
     assert lock["seed"] == 42
-    verified = verify_rules_lock(rules_copy, lock_path)
-    assert verified["sha256"] == lock["sha256"]
-    assert RuleEngine.from_locked(rules_copy, lock_path).config.flag_threshold == 70
+    assert len(lock["list_files"]) >= 3  # type: ignore[arg-type]
+    assert RuleEngine.from_locked(
+        rules_copy,
+        lock_path,
+        features_path=feat_copy,
+        lists_dir=lists_dir,
+        repo_root=repo,
+    ).config.flag_threshold == 70
 
-    # Modifying weights in rules.yaml must invalidate rules.lock immediately.
-    raw = yaml.safe_load(rules_copy.read_text(encoding="utf-8"))
-    raw["flag_threshold"] = 50
-    rules_copy.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    # 1. Tamper rules.yaml (change threshold -> both rules hash and threshold check fail).
+    orig_rules = rules_copy.read_text(encoding="utf-8")
+    rules_raw = yaml.safe_load(orig_rules)
+    rules_raw["flag_threshold"] = 50
+    rules_copy.write_text(yaml.safe_dump(rules_raw), encoding="utf-8")
     with pytest.raises(ValueError, match="integrity check failed"):
-        RuleEngine.from_locked(rules_copy, lock_path)
+        RuleEngine.from_locked(rules_copy, lock_path, features_path=feat_copy, lists_dir=lists_dir, repo_root=repo)
+    rules_copy.write_text(orig_rules, encoding="utf-8")
+
+    # 2. Tamper features.py.
+    orig_feat = feat_copy.read_text(encoding="utf-8")
+    feat_copy.write_text(orig_feat + "\n# tamper\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Features integrity check failed"):
+        verify_rules_lock(rules_copy, lock_path, features_path=feat_copy, lists_dir=lists_dir, repo_root=repo)
+    feat_copy.write_text(orig_feat, encoding="utf-8")
+
+    # 3. Tamper every brand/TLD/keyword list file and adding an extra list file.
+    for list_file in sorted(lists_dir.glob("*.json")):
+        orig_txt = list_file.read_text(encoding="utf-8")
+        list_file.write_text(orig_txt + "\n", encoding="utf-8")
+        with pytest.raises(ValueError, match="List files integrity check failed"):
+            verify_rules_lock(rules_copy, lock_path, features_path=feat_copy, lists_dir=lists_dir, repo_root=repo)
+        list_file.write_text(orig_txt, encoding="utf-8")
+
+    extra_list = lists_dir / "extra.json"
+    extra_list.write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="List files integrity check failed"):
+        verify_rules_lock(rules_copy, lock_path, features_path=feat_copy, lists_dir=lists_dir, repo_root=repo)
+    extra_list.unlink()
+
+    # 4. Tamper seed in rules.yaml.
+    rules_raw_seed = yaml.safe_load(orig_rules)
+    rules_raw_seed["seed"] = 99
+    rules_copy.write_text(yaml.safe_dump(rules_raw_seed), encoding="utf-8")
+    with pytest.raises(ValueError, match="integrity check failed"):
+        verify_rules_lock(rules_copy, lock_path, features_path=feat_copy, lists_dir=lists_dir, repo_root=repo)
+    rules_copy.write_text(orig_rules, encoding="utf-8")
+
+    # 5. Tamper thresholds / seed / git_commit inside lock file itself.
+    orig_lock = lock_path.read_text(encoding="utf-8")
+    for key, bad_val in (
+        ("flag_threshold", 60),
+        ("seed", 123),
+        ("git_commit", "0" * 40),
+    ):
+        tampered = json.loads(orig_lock)
+        tampered[key] = bad_val
+        lock_path.write_text(json.dumps(tampered, indent=2), encoding="utf-8")
+        with pytest.raises(ValueError):
+            verify_rules_lock(rules_copy, lock_path, features_path=feat_copy, lists_dir=lists_dir, repo_root=repo)
+    lock_path.write_text(orig_lock, encoding="utf-8")
+
+    # 6. Freezing lock commit passes, then making any subsequent commit invalidates git_commit binding.
+    subprocess.run(["git", "-C", str(repo), "add", "configs/rules.lock"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-m", "freeze lock"], check=True, capture_output=True)
+    assert verify_rules_lock(rules_copy, lock_path, features_path=feat_copy, lists_dir=lists_dir, repo_root=repo)["lock_version"] == 2
+
+    (repo / "README.md").write_text("post-freeze commit\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "README.md"], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo), "commit", "-m", "post-freeze change"], check=True, capture_output=True)
+    with pytest.raises(ValueError, match="Git commit integrity check failed"):
+        verify_rules_lock(rules_copy, lock_path, features_path=feat_copy, lists_dir=lists_dir, repo_root=repo)
 
 
 def test_trainer_nonneg_l1_joint_clusters_and_test_guard(tmp_path: Path) -> None:
@@ -305,6 +414,8 @@ def test_trainer_nonneg_l1_joint_clusters_and_test_guard(tmp_path: Path) -> None
     assert res["fpr"] <= 0.01
     assert res["threshold"] == 80.0
 
-    # Frozen production configs/rules.lock must match configs/rules.yaml SHA-256.
+    # Frozen production configs/rules.lock (v2) must pass comprehensive hash + git binding check.
     locked_engine = RuleEngine.from_locked(_RULES_YAML, _RULES_LOCK)
+    lock_data = verify_rules_lock(_RULES_YAML, _RULES_LOCK)
     assert locked_engine.config.flag_threshold == 70
+    assert lock_data["lock_version"] == 2

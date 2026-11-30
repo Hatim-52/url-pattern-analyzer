@@ -1,4 +1,4 @@
-version: 1
+version: 2
 seed: 42
 flag_threshold: 70
 borderline_low: 40
@@ -111,8 +111,8 @@ rules:
     enabled: true
 
   - id: suspicious_tld
-    description: Top-level domain belonging to free/abused ccTLD or bulk low-cost gTLD category.
-    weight: 70
+    description: Top-level domain belonging to free/abused ccTLD or bulk low-cost gTLD category (requires corroborating signal to reach flag_threshold 70).
+    weight: 45
     reason: Domain uses high-abuse free or low-cost TLD category
     features:
       - suspicious_tld

@@ -1,0 +1,37 @@
+{
+  "description": "High-abuse TLD categories grouped by abuse mechanism (free-abused ccTLDs and low-cost bulk gTLDs).",
+  "free_abused_cctlds": [
+    "cf",
+    "ga",
+    "gq",
+    "ml",
+    "tk"
+  ],
+  "low_cost_bulk_abused_gtlds": [
+    "bar",
+    "buzz",
+    "cam",
+    "cfd",
+    "click",
+    "club",
+    "cyou",
+    "fit",
+    "icu",
+    "live",
+    "lol",
+    "monster",
+    "online",
+    "pw",
+    "quest",
+    "rest",
+    "sbs",
+    "shop",
+    "site",
+    "space",
+    "su",
+    "top",
+    "website",
+    "work",
+    "xyz"
+  ]
+}

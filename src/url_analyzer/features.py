@@ -11,9 +11,11 @@ Security & normalization invariants:
 from __future__ import annotations
 
 import ipaddress
+import json
 import math
 import re
 from collections import Counter
+from pathlib import Path
 from typing import Mapping
 from urllib.parse import unquote, urlsplit
 
@@ -156,125 +158,41 @@ _FILENAME_COLLIDING_TLDS: frozenset[str] = frozenset(
     }
 )
 
-# Category 5: Suspicious / high-abuse TLDs grouped by abuse mechanism.
-FREE_ABUSED_CCTLDS: frozenset[str] = frozenset({"tk", "ml", "ga", "cf", "gq"})
+_LISTS_DIR = Path(__file__).resolve().parents[2] / "configs" / "lists"
+
+
+def _load_list_json(filename: str) -> dict[str, object]:
+    """Load a versioned lexical list configuration file from ``configs/lists``."""
+    path = _LISTS_DIR / filename
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+_TLD_LIST_DATA = _load_list_json("suspicious_tlds.json")
+_BRAND_LIST_DATA = _load_list_json("brands.json")
+_LURE_LIST_DATA = _load_list_json("credential_lure_keywords.json")
+
+# Category 5: Suspicious / high-abuse TLDs grouped by abuse mechanism (loaded from configs/lists/suspicious_tlds.json).
+FREE_ABUSED_CCTLDS: frozenset[str] = frozenset(str(x).lower() for x in _TLD_LIST_DATA["free_abused_cctlds"])  # type: ignore[attr-defined]
 LOW_COST_BULK_ABUSED_GTLDS: frozenset[str] = frozenset(
-    {
-        "top",
-        "xyz",
-        "cfd",
-        "cyou",
-        "icu",
-        "sbs",
-        "buzz",
-        "click",
-        "work",
-        "rest",
-        "bar",
-        "fit",
-        "cam",
-        "lol",
-        "monster",
-        "quest",
-        "pw",
-        "su",
-        "shop",
-        "online",
-        "site",
-        "website",
-        "space",
-        "club",
-        "live",
-    }
+    str(x).lower() for x in _TLD_LIST_DATA["low_cost_bulk_abused_gtlds"]  # type: ignore[attr-defined]
 )
 SUSPICIOUS_TLDS: frozenset[str] = FREE_ABUSED_CCTLDS | LOW_COST_BULK_ABUSED_GTLDS
 
-# Category 6: High-target impersonated brands (stem -> canonical domains; registered domain compared via stem).
-TARGET_BRAND_STEMS: tuple[str, ...] = (
-    "amazon",
-    "apple",
-    "att",
-    "bankofamerica",
-    "barclays",
-    "binance",
-    "blockchain",
-    "bmo",
-    "chase",
-    "cibc",
-    "citibank",
-    "coinbase",
-    "desjardins",
-    "dhl",
-    "discord",
-    "docusign",
-    "dropbox",
-    "ebay",
-    "facebook",
-    "fedex",
-    "google",
-    "hsbc",
-    "icloud",
-    "instagram",
-    "linkedin",
-    "lloyds",
-    "metamask",
-    "microsoft",
-    "netflix",
-    "office365",
-    "onedrive",
-    "outlook",
-    "paypal",
-    "roblox",
-    "royalmail",
-    "santander",
-    "scotiabank",
-    "scotiaonline",
-    "sharepoint",
-    "steam",
-    "steamcommunity",
-    "steampowered",
-    "tangerine",
-    "telegram",
-    "ups",
-    "usps",
-    "verizon",
-    "walmart",
-    "wellsfargo",
-    "whatsapp",
-    "yahoo",
+# Category 6: High-target impersonated brands (loaded from configs/lists/brands.json).
+TARGET_BRAND_STEMS: tuple[str, ...] = tuple(
+    str(x).lower() for x in _BRAND_LIST_DATA["target_brand_stems"]  # type: ignore[attr-defined]
 )
-# Map sub-brands or aliases back to the parent registered domain stem to prevent self-match FPs.
 _BRAND_OFFICIAL_DOMAINS: dict[str, frozenset[str]] = {
-    "office365": frozenset({"microsoft", "office", "office365", "microsoftonline"}),
-    "onedrive": frozenset({"microsoft", "onedrive", "live"}),
-    "outlook": frozenset({"microsoft", "outlook", "live", "hotmail"}),
-    "sharepoint": frozenset({"microsoft", "sharepoint"}),
-    "icloud": frozenset({"apple", "icloud"}),
-    "steamcommunity": frozenset({"steamcommunity", "steampowered", "valvesoftware"}),
-    "steampowered": frozenset({"steampowered", "steamcommunity", "valvesoftware"}),
-    "steam": frozenset({"steam", "steampowered", "steamcommunity"}),
-    "scotiaonline": frozenset({"scotiabank", "scotiaonline"}),
-    "bankofamerica": frozenset({"bankofamerica", "bofa"}),
+    str(k).lower(): frozenset(str(v).lower() for v in vals)
+    for k, vals in _BRAND_LIST_DATA["brand_official_domains"].items()  # type: ignore[attr-defined]
 }
 
-# Category 7: Credential / account lure keywords (max 15 terms; used to corroborate hosting platform abuse).
-CREDENTIAL_LURE_KEYWORDS: tuple[str, ...] = (
-    "login",
-    "signin",
-    "verify",
-    "verification",
-    "account",
-    "secure",
-    "update",
-    "confirm",
-    "auth",
-    "wallet",
-    "recovery",
-    "billing",
-    "unlock",
-    "support",
+# Category 7: Credential / account lure keywords (max 15 terms; loaded from configs/lists/credential_lure_keywords.json).
+CREDENTIAL_LURE_KEYWORDS: tuple[str, ...] = tuple(
+    str(x).lower() for x in _LURE_LIST_DATA["credential_lure_keywords"]  # type: ignore[attr-defined]
 )
-assert len(CREDENTIAL_LURE_KEYWORDS) <= 15
+if len(CREDENTIAL_LURE_KEYWORDS) > 15:
+    raise ValueError(f"CREDENTIAL_LURE_KEYWORDS exceeds 15-term cap: {len(CREDENTIAL_LURE_KEYWORDS)}")
 _LURE_KEYWORD_RE = re.compile(
     r"(?<![a-z0-9])(?:" + "|".join(re.escape(k) for k in CREDENTIAL_LURE_KEYWORDS) + r")(?![a-z0-9])"
 )

@@ -7,7 +7,13 @@ import json
 from pathlib import Path
 from typing import Any
 
-from url_analyzer.rule_engine import write_rules_lock
+from url_analyzer.evaluation import (
+    analyze_tp_rule_attribution,
+    cluster_bootstrap_metrics,
+    leave_one_rule_out_ablation,
+    list_benign_false_positives,
+)
+from url_analyzer.rule_engine import RuleEngine, write_rules_lock
 from url_analyzer.rule_trainer import (
     compute_detailed_classification_metrics,
     evaluate_yaml_rules_oof,
@@ -125,6 +131,28 @@ def _print_yaml_eval(yaml_eval: dict[str, Any]) -> None:
         for src, src_val in m["per_mal_source"].items():
             print(f"    - {src:<16}: {src_val['formatted']} (borderline={src_val['borderline_count']})")
 
+    if "cluster_bootstrap_fpr_ci_95" in yaml_eval:
+        boot = yaml_eval["cluster_bootstrap_fpr_ci_95"]
+        print(
+            f"\n  [CLUSTER BOOTSTRAP BY REGISTERED DOMAIN (n_domains={boot['n_ben_domains']}, n_boot={boot['n_boot']})] "
+            f"FPR 95% CI=[{100.0 * boot['fpr_ci_95'][0]:.2f}%, {100.0 * boot['fpr_ci_95'][1]:.2f}%]"
+        )
+    if "benign_false_positives" in yaml_eval:
+        fps = yaml_eval["benign_false_positives"]
+        print(
+            f"  [BENIGN FPs @ {yaml_eval['configured_flag_threshold']}] "
+            f"count={fps['count']}, distinct_domains={fps['distinct_registered_domains_count']} "
+            f"{fps['distinct_registered_domains']}"
+        )
+    if "tp_rule_attribution" in yaml_eval:
+        attr = yaml_eval["tp_rule_attribution"]
+        coarse = attr["coarse_only_detections"]
+        print(
+            f"  [TP RULE ATTRIBUTION (TP={attr['tp_total']})] "
+            f"{{suspicious_tld, ip_host_or_nondefault_port}} alone: {coarse['total']}/{attr['tp_total']} "
+            f"({100.0 * coarse['share']:.2f}%)"
+        )
+
 
 def main() -> None:
     args = parse_args()
@@ -138,12 +166,31 @@ def main() -> None:
     serializable_report["oof_nonneg_int_detailed"] = oof_detailed
 
     if not args.fit_only and args.rules_path.exists():
+        import numpy as np
+
         yaml_eval = evaluate_yaml_rules_oof(
             records,
             args.rules_path,
             n_splits=args.n_splits,
             seed=args.seed,
         )
+        engine = RuleEngine.from_yaml(args.rules_path)
+        feats_list = cv_res["extracted_features"]
+        y_arr = np.array([int(r["label"]) for r in records], dtype=int)
+        pred_flags = np.array(
+            [int(engine.score_features(f)["headline_score"]) >= engine.config.flag_threshold for f in feats_list],  # type: ignore[arg-type]
+            dtype=bool,
+        )
+        yaml_eval["cluster_bootstrap_fpr_ci_95"] = cluster_bootstrap_metrics(
+            records,
+            y_arr,
+            pred_flags,
+            n_boot=2000,
+            seed=args.seed,
+        )
+        yaml_eval["benign_false_positives"] = list_benign_false_positives(records, engine, feats_list)
+        yaml_eval["tp_rule_attribution"] = analyze_tp_rule_attribution(engine, feats_list, y_arr)
+        yaml_eval["leave_one_rule_out_ablation"] = leave_one_rule_out_ablation(engine, y_arr, feats_list)
         _print_yaml_eval(yaml_eval)
         serializable_report["yaml_eval"] = yaml_eval
 
@@ -151,7 +198,10 @@ def main() -> None:
         if not args.rules_path.exists():
             raise SystemExit(f"Cannot freeze missing rules file: {args.rules_path}")
         lock_payload = write_rules_lock(args.rules_path, args.lock_path, seed=args.seed)
-        print(f"\nFrozen lock written to {args.lock_path}: sha256={lock_payload['sha256']}")
+        print(
+            f"\nFrozen lock v{lock_payload['lock_version']} written to {args.lock_path}: "
+            f"lock_sha256={lock_payload['lock_sha256']} | git_commit={lock_payload['git_commit']}"
+        )
         serializable_report["rules_lock"] = lock_payload
 
     args.out_json.parent.mkdir(parents=True, exist_ok=True)
