@@ -21,8 +21,8 @@
   "borderline_low": 40,
   "borderline_high": 70,
   "seed": 42,
-  "git_commit": "8ddfb5114bc3b059a8e9b9dd66f647718bdbc58a",
+  "git_commit": "9a651ed598996776822e0a9ec2c8b330f3451021",
   "measured_rules": 11,
   "prior_only_rules": 6,
-  "lock_sha256": "01a55b1c0a01b99d76d04ea788d9764f32e82ddabe74e4c9899172db63a64901"
+  "lock_sha256": "46d60e3c58401fde5a549c8f66ad69b3e7311c733271ff66e04a7e363a8da0fe"
 }
