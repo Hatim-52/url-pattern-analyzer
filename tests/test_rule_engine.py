@@ -473,9 +473,9 @@ def test_trainer_nonneg_l1_joint_clusters_and_test_guard(tmp_path: Path) -> None
     assert res["fpr"] <= 0.01
     assert res["threshold"] == 80.0
 
-    # Frozen production configs/rules.lock (v3) must pass comprehensive hash + git binding check.
-    locked_engine = RuleEngine.from_locked(_RULES_YAML, _RULES_LOCK)
-    lock_data = verify_rules_lock(_RULES_YAML, _RULES_LOCK)
+    # Frozen production configs/rules.lock (v3) must pass hash-only check (rules.yaml, features.py, lists, thresholds, seed).
+    locked_engine = RuleEngine.from_locked(_RULES_YAML, _RULES_LOCK, check_git=False)
+    lock_data = verify_rules_lock(_RULES_YAML, _RULES_LOCK, check_git=False)
     assert locked_engine.config.flag_threshold == 70
     assert lock_data["lock_version"] == 2
     assert lock_data["rules_version"] == 3

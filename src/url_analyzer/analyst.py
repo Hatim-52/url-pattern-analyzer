@@ -395,7 +395,7 @@ def evaluate_borderline_batch(
     total = len(items)
     client = analyst.llm_client
     start_attempts = _read_client_attempts(client, 0)
-    if max_api_calls > 0 and hasattr(client, "max_total_attempts"):
+    if max_api_calls >= 0 and hasattr(client, "max_total_attempts"):
         client.max_total_attempts = start_attempts + max_api_calls
 
     entries: list[dict[str, Any]] = []
@@ -409,7 +409,7 @@ def evaluate_borderline_batch(
         url_def = defang_url(str(rec["url"]))
         attempts_used = max(_read_client_attempts(client, api_calls) - start_attempts, api_calls)
 
-        if not analyst.is_cached(url_def) and max_api_calls > 0 and attempts_used >= max_api_calls:
+        if not analyst.is_cached(url_def) and max_api_calls >= 0 and attempts_used >= max_api_calls:
             cached_now = sum(1 for it in items if analyst.is_cached(defang_url(str(it.record["url"]))))
             raise AttemptCapExceededError(
                 f"Reached daily API cap (--max-api-calls={max_api_calls}) at {pos - 1}/{total} URLs "
@@ -648,13 +648,13 @@ def verify_analyst_lock(
             "Analyst list files integrity check failed: configs/lists/*.json hashes changed."
         )
 
-    # Verify underlying Tier-1 rules lock (skip git commit binding check here because
-    # analyst freeze sits on top of rules-v3-frozen; analyst's own git commit is verified below).
+    # Verify underlying Tier-1 rules lock by hashes only (check_git=False) because
+    # analyst freeze sits on top of rules-v3-frozen; analyst's own git commit is verified below.
     rules_lock_data = verify_rules_lock(
         rules_path,
         rules_lock_path,
         repo_root=root,
-        verify_git=False,
+        check_git=False,
     )
     if str(rules_lock_data.get("lock_sha256", "")) != str(lock_data.get("rules_lock_sha256", "")):
         raise ValueError(

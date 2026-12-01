@@ -238,7 +238,7 @@ def run_analyst_holdout_evaluation(
         rules_path,
         rules_lock_path,
         repo_root=eff_root,
-        verify_git=False,
+        check_git=False,
     )
     seed = int(analyst_lock["seed"])
     locked_model = str(analyst_lock["model"])

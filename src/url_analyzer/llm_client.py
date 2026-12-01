@@ -7,6 +7,7 @@ model, retry policy, safety/truncation handling, and rate limits live in one pla
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import os
 import random
@@ -204,6 +205,44 @@ def _is_schema_rejection_error(exc: Exception) -> bool:
     return "schema" in msg or "invalid_argument" in msg or "400" in msg
 
 
+RETRY_REASON_CATEGORIES: tuple[str, ...] = (
+    "timeout",
+    "5xx_overloaded",
+    "rate_limit_429",
+    "invalid_json",
+    "schema_failure",
+    "safety_block",
+    "empty_response",
+    "max_tokens_truncated",
+    "other_error",
+)
+
+
+def classify_attempt_failure(exc: Exception) -> str:
+    """Classify an API attempt failure into a stable diagnostic category."""
+    if isinstance(exc, LLMSafetyBlockedError):
+        return "safety_block"
+    if isinstance(exc, LLMEmptyResponseError):
+        return "empty_response"
+    if isinstance(exc, LLMTruncatedResponseError):
+        return "max_tokens_truncated"
+    if isinstance(exc, json.JSONDecodeError if hasattr(json, "JSONDecodeError") else ValueError) and "json" in type(exc).__name__.lower():
+        return "invalid_json"
+    if _is_schema_rejection_error(exc):
+        return "schema_failure"
+    msg = str(exc).lower()
+    cls_name = type(exc).__name__.lower()
+    if "json" in msg and ("decode" in msg or "invalid json" in msg or "parse" in msg):
+        return "invalid_json"
+    if isinstance(exc, TimeoutError) or any(tok in cls_name for tok in ("timeout",)) or any(tok in msg for tok in ("timeout", "timed out", "10060")):
+        return "timeout"
+    if any(tok in msg for tok in ("500", "502", "503", "504", "overloaded", "unavailable", "internal", "bad gateway")):
+        return "5xx_overloaded"
+    if isinstance(exc, DailyQuotaExhaustedError) or any(tok in msg for tok in ("429", "resource_exhausted", "rate limit")):
+        return "rate_limit_429"
+    return "other_error"
+
+
 def _enum_name(value: Any) -> str:
     if value is None:
         return ""
@@ -262,6 +301,7 @@ class GeminiClient:
         self.max_output_tokens = max_output_tokens
         self.max_total_attempts = max_total_attempts
         self.attempts = 0
+        self.retry_reason_counts: dict[str, int] = {cat: 0 for cat in RETRY_REASON_CATEGORIES}
         self._lock = threading.Lock()
         self._next_allowed = 0.0
         self._client: Any = None
@@ -392,14 +432,26 @@ class GeminiClient:
                 )
             except Exception as exc:
                 last_exc = exc
+                category = classify_attempt_failure(exc)
+                with self._lock:
+                    self.retry_reason_counts[category] = self.retry_reason_counts.get(category, 0) + 1
                 is_daily, retry_delay = is_daily_quota_error(exc)
                 if is_daily:
+                    logger.warning("Gemini attempt=%d category=%s daily_quota=True", attempt + 1, category)
                     raise DailyQuotaExhaustedError(str(exc), retry_delay=retry_delay) from exc
                 if response_schema is not None and not strip_constraints and _is_schema_rejection_error(exc):
                     logger.warning("Gemini rejected Pydantic schema constraints; retrying with stripped JSON schema.")
                     strip_constraints = True
                     continue
-                if attempt >= self.max_retries or not _is_retryable_error(exc):
+                will_retry = attempt < self.max_retries and _is_retryable_error(exc)
+                logger.info(
+                    "Gemini attempt=%d model=%s category=%s will_retry=%s",
+                    attempt + 1,
+                    self.model,
+                    category,
+                    will_retry,
+                )
+                if not will_retry:
                     raise
                 delay = min(60.0, (2**attempt) * 3.0 + random.uniform(0.0, 1.5))
                 time.sleep(delay)

@@ -113,3 +113,47 @@ def test_gemini_client_retry_and_metadata(monkeypatch) -> None:
     assert res.model == "gemini-2.5-flash-001"
     assert res.prompt_hash == compute_prompt_hash("sys", "usr")
     assert mock_models.generate_content.call_count == 2
+    assert client.retry_reason_counts["rate_limit_429"] == 1
+
+
+def test_retry_reason_category_counts_and_logging(caplog, monkeypatch) -> None:
+    import logging
+
+    monkeypatch.setattr("url_analyzer.llm_client.time.sleep", lambda _s: None)
+    caplog.set_level(logging.INFO, logger="url_analyzer.llm_client")
+
+    mock_models = MagicMock()
+    mock_models.generate_content.side_effect = [
+        TimeoutError("socket timed out"),
+        RuntimeError("503 Model overloaded"),
+        SimpleNamespace(
+            prompt_feedback=None,
+            candidates=[SimpleNamespace(finish_reason="STOP")],
+            text="   ",
+        ),
+        SimpleNamespace(
+            prompt_feedback=SimpleNamespace(block_reason="SAFETY"),
+            candidates=[],
+            text="",
+        ),
+    ]
+    client = GeminiClient(api_key="fake-key", model="gemini-2.5-flash", min_interval_seconds=0.0, max_retries=5)
+    client._client = SimpleNamespace(models=mock_models)
+
+    # First call hits timeout -> 5xx -> empty_response (non-retryable raise)
+    with pytest.raises(LLMEmptyResponseError):
+        client.generate(system_prompt="sys", user_prompt="usr")
+    # Second call hits safety_block
+    with pytest.raises(LLMSafetyBlockedError):
+        client.generate(system_prompt="sys", user_prompt="usr2")
+
+    assert client.retry_reason_counts["timeout"] == 1
+    assert client.retry_reason_counts["5xx_overloaded"] == 1
+    assert client.retry_reason_counts["empty_response"] == 1
+    assert client.retry_reason_counts["safety_block"] == 1
+    assert client.attempts == 4
+    log_text = caplog.text
+    assert "category=timeout" in log_text
+    assert "category=5xx_overloaded" in log_text
+    assert "category=empty_response" in log_text
+    assert "category=safety_block" in log_text
