@@ -1,0 +1,20 @@
+{
+  "lock_version": 1,
+  "prompt_file": "prompts/borderline_analyst.md",
+  "prompt_sha256": "88023182bec813d63795e17dd25a17f213f4a7369e7874f0283ccd06d44ee031",
+  "model": "gemini-3.5-flash-lite",
+  "temperature": 0.0,
+  "max_output_tokens": 512,
+  "schema_name": "AnalystVerdict",
+  "schema_sha256": "5f180d07b13afa108f12b302c20c76688e59a7cf2f48e21727eb7240f30c307a",
+  "rules_lock_file": "configs/rules.lock",
+  "rules_lock_sha256": "48982b976f8fee2c92ed0ae32e72d9e3e028a55d6ab95471642d2413a2f28624",
+  "list_files_sha256": {
+    "brands.json": "baca41310025e2abf393154d879e961cc18c38441e17705a835335d2c522904c",
+    "credential_lure_keywords.json": "e5518d7dd329792dc15569fb1a6651d25c434d5b93b7c31df50624af2070ebb9",
+    "suspicious_tlds.json": "820dc4582cf5e977a9574a2953fb06b282ad6cc217067699e5cd1898b0995b99"
+  },
+  "seed": 42,
+  "git_commit": "8c3705a5215210bcb369c55eb7f25e8dc2f195b4",
+  "lock_sha256": "d78687bc675fb943976ba384a8f9a856c19e4af077a3450408a3573a4c0f75c0"
+}
