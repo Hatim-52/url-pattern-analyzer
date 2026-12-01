@@ -130,10 +130,12 @@ def compute_file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _infer_repo_root(rules_path: Path, lock_path: Path | None = None) -> Path:
+def _infer_repo_root(rules_path: Path, lock_path: Path | None = None, *, allow_git: bool = True) -> Path:
     resolved = rules_path.resolve()
     if resolved.parent.name == "configs":
         return resolved.parent.parent
+    if not allow_git:
+        return resolved.parent
     probe_dir = (lock_path.resolve().parent if lock_path else resolved.parent)
     proc = subprocess.run(
         ["git", "-C", str(probe_dir), "rev-parse", "--show-toplevel"],
@@ -153,8 +155,9 @@ def _resolve_lock_targets(
     features_path: Path | None = None,
     lists_dir: Path | None = None,
     repo_root: Path | None = None,
+    allow_git: bool = True,
 ) -> tuple[Path, Path, Path]:
-    root = repo_root.resolve() if repo_root is not None else _infer_repo_root(rules_path, lock_path)
+    root = repo_root.resolve() if repo_root is not None else _infer_repo_root(rules_path, lock_path, allow_git=allow_git)
     feat = (features_path or (root / "src" / "url_analyzer" / "features.py")).resolve()
     lists = (lists_dir or (root / "configs" / "lists")).resolve()
     return root, feat, lists
@@ -343,9 +346,11 @@ def verify_rules_lock(
     features_path: Path | None = None,
     lists_dir: Path | None = None,
     repo_root: Path | None = None,
+    check_git: bool | None = None,
     verify_git: bool = True,
 ) -> dict[str, object]:
-    """Verify rules.yaml, features.py, list files, thresholds, seed, git commit, and lock digest."""
+    """Verify rules.yaml, features.py, list files, thresholds, seed, optional git commit, and lock digest."""
+    eff_git = verify_git if check_git is None else check_git
     lock_data = json.loads(lock_path.read_text(encoding="utf-8"))
     if int(lock_data.get("lock_version", 1)) < 2:
         raise ValueError(f"Unsupported or legacy lock_version in {lock_path}: expected >= 2")
@@ -356,6 +361,7 @@ def verify_rules_lock(
         features_path=features_path,
         lists_dir=lists_dir,
         repo_root=repo_root,
+        allow_git=eff_git,
     )
     if not feat_path.exists():
         raise ValueError(f"Features file missing for lock verification: {feat_path}")
@@ -407,7 +413,7 @@ def verify_rules_lock(
         raise ValueError(f"Seed integrity check failed: expected {expected_seed!r}, got {cfg.seed!r}")
 
     expected_git_commit = str(lock_data.get("git_commit", ""))
-    if verify_git:
+    if eff_git:
         _verify_git_commit_binding(root, expected_git_commit, lock_path)
 
     expected_lock_digest = str(lock_data.get("lock_sha256", ""))
@@ -450,6 +456,7 @@ class RuleEngine:
         features_path: Path | None = None,
         lists_dir: Path | None = None,
         repo_root: Path | None = None,
+        check_git: bool | None = None,
         verify_git: bool = True,
     ) -> "RuleEngine":
         verify_rules_lock(
@@ -458,6 +465,7 @@ class RuleEngine:
             features_path=features_path,
             lists_dir=lists_dir,
             repo_root=repo_root,
+            check_git=check_git,
             verify_git=verify_git,
         )
         return cls.from_yaml(rules_path)

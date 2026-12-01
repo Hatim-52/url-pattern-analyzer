@@ -10,6 +10,7 @@ import hashlib
 import logging
 import os
 import random
+import re
 import threading
 import time
 import warnings
@@ -22,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 DEFAULT_MAX_OUTPUT_TOKENS = 8192
+EX_TEMPFAIL_EXIT_CODE = 75
 
 _CONSTRAINT_KEYS = {
     "minLength",
@@ -41,6 +43,18 @@ _CONSTRAINT_KEYS = {
 
 class LLMSafetyBlockedError(RuntimeError):
     """Raised when the LLM provider blocks a prompt or output for safety/policy reasons."""
+
+
+class DailyQuotaExhaustedError(RuntimeError):
+    """Raised when the LLM provider rejects requests due to a daily quota limit (HTTP 429 PerDay)."""
+
+    def __init__(self, message: str, *, retry_delay: str | None = None) -> None:
+        super().__init__(message)
+        self.retry_delay = retry_delay
+
+
+class AttemptCapExceededError(RuntimeError):
+    """Raised when total API call attempts (including retries) reach the configured daily cap."""
 
 
 class LLMEmptyResponseError(RuntimeError):
@@ -120,11 +134,68 @@ def strip_schema_constraints(schema_type: Any) -> dict[str, Any]:
     return _resolve_refs(raw_schema, defs)
 
 
+_RETRY_DELAY_FIELD_RE = re.compile(r"['\"]?retryDelay['\"]?\s*[:=]\s*['\"]([^'\"]+)['\"]", re.IGNORECASE)
+_RETRY_IN_TEXT_RE = re.compile(r"retry\s+in\s+([0-9]+(?:\.[0-9]+)?[hmsHMS0-9.]+)", re.IGNORECASE)
+
+
+def extract_retry_delay(message: str) -> str | None:
+    """Extract retry delay string from a Gemini 429 error payload."""
+    m_in = _RETRY_IN_TEXT_RE.search(message)
+    m_field = _RETRY_DELAY_FIELD_RE.search(message)
+    if m_in and m_field:
+        return f"{m_in.group(1)} ({m_field.group(1)})"
+    if m_field:
+        return m_field.group(1)
+    if m_in:
+        return m_in.group(1)
+    return None
+
+
+def is_daily_quota_error(exc: Exception) -> tuple[bool, str | None]:
+    """Detect Gemini daily quota exhaustion (429 RESOURCE_EXHAUSTED PerDay) and extract retry delay."""
+    if isinstance(exc, DailyQuotaExhaustedError):
+        return True, exc.retry_delay
+    msg = str(exc)
+    low = msg.lower()
+    has_429 = ("429" in low) or ("resource_exhausted" in low)
+    daily_markers = (
+        "perday",
+        "generaterequestsperday",
+        "requests per day",
+        "per day limit",
+        "daily limit",
+    )
+    is_daily = has_429 and any(tok in low for tok in daily_markers)
+    return is_daily, (extract_retry_delay(msg) if is_daily else None)
+
+
 def _is_retryable_error(exc: Exception) -> bool:
-    if isinstance(exc, (LLMSafetyBlockedError, LLMTruncatedResponseError)):
+    if isinstance(exc, (LLMSafetyBlockedError, LLMTruncatedResponseError, DailyQuotaExhaustedError, AttemptCapExceededError)):
+        return False
+    is_daily, _ = is_daily_quota_error(exc)
+    if is_daily:
         return False
     msg = str(exc).lower()
-    retry_markers = ("429", "resource_exhausted", "rate limit", "503", "500", "504", "unavailable", "timeout")
+    if any(daily_tok in msg for daily_tok in ("perday", "requests per day", "per day limit", "daily limit")):
+        return False
+    if isinstance(exc, (TimeoutError, ConnectionError, OSError)):
+        return True
+    cls_name = type(exc).__name__.lower()
+    if any(tok in cls_name for tok in ("timeout", "connecterror", "networkerror", "protocolerror")):
+        return True
+    retry_markers = (
+        "429",
+        "resource_exhausted",
+        "rate limit",
+        "503",
+        "500",
+        "504",
+        "unavailable",
+        "timeout",
+        "timed out",
+        "connection attempt failed",
+        "10060",
+    )
     return any(marker in msg for marker in retry_markers)
 
 
@@ -172,6 +243,7 @@ class GeminiClient:
         min_interval_seconds: float = 4.5,
         max_retries: int = 4,
         max_output_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS,
+        max_total_attempts: int | None = None,
     ) -> None:
         self.api_key = api_key or os.getenv("GEMINI_API_KEY")
         env_model = os.getenv("GEMINI_MODEL")
@@ -188,6 +260,8 @@ class GeminiClient:
         self.min_interval_seconds = min_interval_seconds
         self.max_retries = max_retries
         self.max_output_tokens = max_output_tokens
+        self.max_total_attempts = max_total_attempts
+        self.attempts = 0
         self._lock = threading.Lock()
         self._next_allowed = 0.0
         self._client: Any = None
@@ -256,6 +330,12 @@ class GeminiClient:
 
         last_exc: Exception | None = None
         for attempt in range(self.max_retries + 1):
+            with self._lock:
+                if self.max_total_attempts is not None and self.attempts >= self.max_total_attempts:
+                    raise AttemptCapExceededError(
+                        f"Reached daily API cap (--max-api-calls={self.max_total_attempts}, "
+                        f"attempts={self.attempts})."
+                    )
             self._pace()
             try:
                 config = self._build_config(
@@ -279,6 +359,14 @@ class GeminiClient:
                     )
                 else:
                     raise exc
+
+            with self._lock:
+                if self.max_total_attempts is not None and self.attempts >= self.max_total_attempts:
+                    raise AttemptCapExceededError(
+                        f"Reached daily API cap (--max-api-calls={self.max_total_attempts}, "
+                        f"attempts={self.attempts})."
+                    )
+                self.attempts += 1
 
             try:
                 response = client.models.generate_content(
@@ -304,6 +392,9 @@ class GeminiClient:
                 )
             except Exception as exc:
                 last_exc = exc
+                is_daily, retry_delay = is_daily_quota_error(exc)
+                if is_daily:
+                    raise DailyQuotaExhaustedError(str(exc), retry_delay=retry_delay) from exc
                 if response_schema is not None and not strip_constraints and _is_schema_rejection_error(exc):
                     logger.warning("Gemini rejected Pydantic schema constraints; retrying with stripped JSON schema.")
                     strip_constraints = True

@@ -1,0 +1,19 @@
+# Secrets and environment config
+.env
+.env.*
+
+# Datasets, local cache, and generated evaluation reports
+data/
+reports/
+
+# Version control and Python caches
+.git/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+*.egg-info/
