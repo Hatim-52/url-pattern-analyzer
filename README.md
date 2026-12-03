@@ -216,7 +216,9 @@ All examples are illustrative and defanged.
   an email or a `=`-terminated base64 chunk.
 - **IoT botnet payloads on raw IPs.** Public IP host, non-standard port, architecture-named files or
   `/bins/` paths (`hxxp://203[.]0[.]113[.]10:8080/bins/bot[.]arm7`). This was the single strongest lexical
-  signal, and it dominates ThreatView recall.
+  signal, and it dominates ThreatView recall. Addresses in the reserved documentation ranges
+  (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24) are treated as non-public by design and do not trigger
+  the IP rules, so examples with those addresses are illustrative only.
 - **What lexical analysis cannot see.** Bare-root URLs (about 35% of malicious test URLs) and compromised
   legitimate sites carry almost no lexical evidence; tier-1 recall on bare roots was 2% or less.
 
@@ -256,8 +258,20 @@ All examples are illustrative and defanged.
 
 ```bash
 pip install .            # or: pip install -e .
-python -m url_analyzer.cli analyze "hxxp://203[.]0[.]113[.]10:8080/bins/bot[.]arm7"
+python -m url_analyzer.cli analyze "hxxp://176[.]65[.]134[.]5/arm"
 python -m url_analyzer.cli analyze "<url>" --json
+```
+
+Example output:
+
+```text
+URL     : hxxp://176[.]65[.]134[.]5/arm
+Score   : 100/100
+Band    : flagged
+Rules   : v3 (lock=48982b976f8f)
+Triggered rules:
+  - ip_host_payload (+75): Public IP address serving executable/architecture payload or non-standard service port
+  - ip_host (+50): Direct public IP literal host in URL authority
 ```
 
 The CLI and API accept defanged or normal URLs, never fetch them, log only defanged forms, and output
@@ -270,7 +284,7 @@ API:
 uvicorn url_analyzer.api:app --host 127.0.0.1 --port 8000
 curl -s localhost:8000/health
 curl -s -X POST localhost:8000/analyze -H "content-type: application/json" \
-  -d '{"url":"hxxp://203[.]0[.]113[.]10:8080/bins/bot[.]arm7"}'
+  -d '{"url":"hxxp://176[.]65[.]134[.]5/arm"}'
 ```
 
 Docker (non-root, offline, no secrets baked in):
@@ -278,7 +292,7 @@ Docker (non-root, offline, no secrets baked in):
 ```bash
 docker build --build-arg GIT_COMMIT=$(git rev-parse HEAD) -t url-pattern-analyzer .
 docker run --rm --network none url-pattern-analyzer \
-  python -m url_analyzer.cli analyze "hxxp://203[.]0[.]113[.]10:8080/bins/bot[.]arm7"
+  python -m url_analyzer.cli analyze "hxxp://176[.]65[.]134[.]5/arm"
 docker run -d -p 8000:8000 url-pattern-analyzer
 ```
 
