@@ -296,6 +296,7 @@ is not trusted.
 - Single-shot evaluation scripts refuse to run if the lock does not verify, the tree is dirty, the tag is not at
   HEAD, or a result file already exists. Results are in `docs/results/`.
 - `data/raw/`, `.env` and caches are git-ignored. Processed splits are defanged.
+- The prompt-literal leak check (`scripts/check_prompt_literals.py` and its pytest check) requires the local `data/processed/train.jsonl` dataset (`python scripts/download_data.py`) and skips in pytest when absent.
 - Never open the URLs in the data. Do not paste live malicious URLs into chats or commits.
 
 ## Project layout

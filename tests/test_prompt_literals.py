@@ -15,7 +15,8 @@ _REPO_ROOT = Path(__file__).resolve().parents[1]
 def test_production_analyst_prompt_passes_literal_gate() -> None:
     prompt_p = _REPO_ROOT / "prompts" / "borderline_analyst.md"
     train_p = _REPO_ROOT / "data" / "processed" / "train.jsonl"
-    assert train_p.exists()
+    if not train_p.exists():
+        pytest.skip("requires data/processed/train.jsonl; run scripts/download_data.py")
     report = check_prompt_against_train_literals(
         prompt_path=prompt_p,
         train_path=train_p,
