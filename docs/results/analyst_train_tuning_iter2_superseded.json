@@ -1,0 +1,114 @@
+{
+  "status": "superseded_by_iteration_3",
+  "superseded_reason": "Stopped at 373/389 due to 500 RPD quota exhaustion and superseded by Iteration 3 prompt-literal scrub.",
+  "iteration": 2,
+  "full_train_band_evaluated": false,
+  "train_band_total_counts": {
+    "malicious": 338,
+    "benign": 51
+  },
+  "evaluated_counts": {
+    "malicious": 325,
+    "benign": 48
+  },
+  "prompt_path": "prompts/borderline_analyst.md",
+  "prompt_sha256": "2ed94fcb2737318bfa57ba1ecb8e3cb9fed66b6a63509bd75ecb6a8592e5a9d7",
+  "schema_sha256": "5f180d07b13afa108f12b302c20c76688e59a7cf2f48e21727eb7240f30c307a",
+  "model": "gemini-3.5-flash-lite",
+  "band_metrics": {
+    "band_total": 373,
+    "band_malicious_total": 325,
+    "band_benign_total": 48,
+    "counts": {
+      "mal_called_malicious_tp": 223,
+      "mal_called_benign_fn": 3,
+      "mal_called_uncertain": 99,
+      "ben_called_malicious_fp": 0,
+      "ben_called_benign_tn": 37,
+      "ben_called_uncertain": 11
+    },
+    "malicious_class": {
+      "precision": {
+        "hits": 223,
+        "total": 223,
+        "zero_events": false,
+        "rate": 1.0,
+        "wilson_ci_95": [
+          0.983065,
+          1.0
+        ],
+        "formatted": "223/223 (100.00% [98.31%, 100.00%])"
+      },
+      "recall": {
+        "hits": 223,
+        "total": 325,
+        "zero_events": false,
+        "rate": 0.686154,
+        "wilson_ci_95": [
+          0.633776,
+          0.734182
+        ],
+        "formatted": "223/325 (68.62% [63.38%, 73.42%])"
+      }
+    },
+    "benign_class": {
+      "precision": {
+        "hits": 37,
+        "total": 40,
+        "zero_events": false,
+        "rate": 0.925,
+        "wilson_ci_95": [
+          0.801358,
+          0.974164
+        ],
+        "formatted": "37/40 (92.50% [80.14%, 97.42%])"
+      },
+      "recall": {
+        "hits": 37,
+        "total": 48,
+        "zero_events": false,
+        "rate": 0.770833,
+        "wilson_ci_95": [
+          0.634607,
+          0.866922
+        ],
+        "formatted": "37/48 (77.08% [63.46%, 86.69%])"
+      }
+    },
+    "uncertain_share": {
+      "overall": {
+        "hits": 110,
+        "total": 373,
+        "zero_events": false,
+        "rate": 0.294906,
+        "wilson_ci_95": [
+          0.25091,
+          0.343084
+        ],
+        "formatted": "110/373 (29.49% [25.09%, 34.31%])"
+      },
+      "malicious": {
+        "hits": 99,
+        "total": 325,
+        "zero_events": false,
+        "rate": 0.304615,
+        "wilson_ci_95": [
+          0.257101,
+          0.356694
+        ],
+        "formatted": "99/325 (30.46% [25.71%, 35.67%])"
+      },
+      "benign": {
+        "hits": 11,
+        "total": 48,
+        "zero_events": false,
+        "rate": 0.229167,
+        "wilson_ci_95": [
+          0.133078,
+          0.365393
+        ],
+        "formatted": "11/48 (22.92% [13.31%, 36.54%])"
+      }
+    }
+  }
+}

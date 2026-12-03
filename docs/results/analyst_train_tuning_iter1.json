@@ -1,0 +1,2079 @@
+{
+  "scope": "train_only_band_tuning",
+  "iteration": 1,
+  "full_train_band_evaluated": false,
+  "train_band_total_counts": {
+    "malicious": 338,
+    "benign": 51
+  },
+  "evaluated_counts": {
+    "malicious": 60,
+    "benign": 51
+  },
+  "prompt_path": "prompts/borderline_analyst.md",
+  "prompt_sha256": "bcd73a9c19e5618ec06dcedbf79577e862c5a58180c7d2041ca668ac1876152b",
+  "schema_sha256": "5f180d07b13afa108f12b302c20c76688e59a7cf2f48e21727eb7240f30c307a",
+  "model": "gemini-3.5-flash-lite",
+  "temperature": 0.0,
+  "max_output_tokens": 512,
+  "api_calls": 111,
+  "cache_hits": 0,
+  "band_metrics": {
+    "band_total": 111,
+    "band_malicious_total": 60,
+    "band_benign_total": 51,
+    "counts": {
+      "mal_called_malicious_tp": 34,
+      "mal_called_benign_fn": 0,
+      "mal_called_uncertain": 26,
+      "ben_called_malicious_fp": 1,
+      "ben_called_benign_tn": 34,
+      "ben_called_uncertain": 16
+    },
+    "malicious_class": {
+      "precision": {
+        "hits": 34,
+        "total": 35,
+        "zero_events": false,
+        "rate": 0.971429,
+        "wilson_ci_95": [
+          0.854669,
+          0.994939
+        ],
+        "formatted": "34/35 (97.14% [85.47%, 99.49%])"
+      },
+      "recall": {
+        "hits": 34,
+        "total": 60,
+        "zero_events": false,
+        "rate": 0.566667,
+        "wilson_ci_95": [
+          0.441034,
+          0.684276
+        ],
+        "formatted": "34/60 (56.67% [44.10%, 68.43%])"
+      }
+    },
+    "benign_class": {
+      "precision": {
+        "hits": 34,
+        "total": 34,
+        "zero_events": false,
+        "rate": 1.0,
+        "wilson_ci_95": [
+          0.898485,
+          1.0
+        ],
+        "formatted": "34/34 (100.00% [89.85%, 100.00%])"
+      },
+      "recall": {
+        "hits": 34,
+        "total": 51,
+        "zero_events": false,
+        "rate": 0.666667,
+        "wilson_ci_95": [
+          0.529684,
+          0.780301
+        ],
+        "formatted": "34/51 (66.67% [52.97%, 78.03%])"
+      }
+    },
+    "uncertain_share": {
+      "overall": {
+        "hits": 42,
+        "total": 111,
+        "zero_events": false,
+        "rate": 0.378378,
+        "wilson_ci_95": [
+          0.293653,
+          0.47124
+        ],
+        "formatted": "42/111 (37.84% [29.37%, 47.12%])"
+      },
+      "malicious": {
+        "hits": 26,
+        "total": 60,
+        "zero_events": false,
+        "rate": 0.433333,
+        "wilson_ci_95": [
+          0.315724,
+          0.558966
+        ],
+        "formatted": "26/60 (43.33% [31.57%, 55.90%])"
+      },
+      "benign": {
+        "hits": 16,
+        "total": 51,
+        "zero_events": false,
+        "rate": 0.313725,
+        "wilson_ci_95": [
+          0.203277,
+          0.45027
+        ],
+        "formatted": "16/51 (31.37% [20.33%, 45.03%])"
+      }
+    }
+  },
+  "tier1_alone_train": {
+    "n_total": 1890,
+    "mal_total": 945,
+    "ben_total": 945,
+    "confusion_matrix": {
+      "tp": 96,
+      "fp": 0,
+      "fn": 849,
+      "tn": 945
+    },
+    "fpr": 0.0,
+    "fpr_wilson_ci_95": [
+      0.0,
+      0.004049
+    ],
+    "fpr_cluster_bootstrap_ci_95": null,
+    "cluster_bootstrap_meta": {
+      "n_boot": 2000,
+      "seed": 42,
+      "n_mal_domains": 860,
+      "n_ben_domains": 238
+    },
+    "fpr_wilson_upper_bound_95": 0.004049,
+    "fpr_rule_of_three_upper_95": 0.003175,
+    "fpr_cluster_bootstrap_note": "zero_events (degenerate bootstrap interval omitted)",
+    "precision": 1.0,
+    "recall": 0.101587,
+    "f1": 0.184438,
+    "precision_wilson_ci_95": [
+      0.961524,
+      1.0
+    ],
+    "recall_wilson_ci_95": [
+      0.08391,
+      0.12249
+    ],
+    "f1_wilson_propagated_bounds": [
+      0.154351,
+      0.218247
+    ],
+    "precision_cluster_bootstrap_ci_95": null,
+    "recall_cluster_bootstrap_ci_95": [
+      0.078158,
+      0.129884
+    ],
+    "f1_cluster_bootstrap_ci_95": [
+      0.144985,
+      0.229907
+    ],
+    "precision_cluster_bootstrap_note": "zero_fp_events (degenerate [1.0, 1.0] bootstrap interval omitted)",
+    "precision_at_1_to_100": {
+      "ratio": "1:100",
+      "formula": "TPR / (TPR + ratio * FPR)",
+      "recall": 0.101587,
+      "recall_wilson_ci_95": [
+        0.08391,
+        0.12249
+      ],
+      "fpr": 0.0,
+      "fpr_wilson_ci_95": [
+        0.0,
+        0.004049
+      ],
+      "precision": 1.0,
+      "wilson_lower_bound": 0.171677,
+      "wilson_upper_bound": 1.0,
+      "fpr_wilson_upper_bound_95": 0.004049,
+      "fpr_rule_of_three_upper_95": 0.003175,
+      "rule_of_three_lower_bound": 0.209059
+    }
+  },
+  "std_l1_logreg_train_oof": {
+    "oof_threshold": 0.9277860634612665,
+    "selected_C": 3.0,
+    "n_total": 1890,
+    "mal_total": 945,
+    "ben_total": 945,
+    "confusion_matrix": {
+      "tp": 309,
+      "fp": 8,
+      "fn": 636,
+      "tn": 937
+    },
+    "fpr": 0.008466,
+    "fpr_wilson_ci_95": [
+      0.004296,
+      0.016615
+    ],
+    "fpr_cluster_bootstrap_ci_95": [
+      0.0,
+      0.021474
+    ],
+    "cluster_bootstrap_meta": {
+      "n_boot": 2000,
+      "seed": 42,
+      "n_mal_domains": 860,
+      "n_ben_domains": 238
+    },
+    "precision": 0.974763,
+    "recall": 0.326984,
+    "f1": 0.489699,
+    "precision_wilson_ci_95": [
+      0.951,
+      0.987158
+    ],
+    "recall_wilson_ci_95": [
+      0.297828,
+      0.357542
+    ],
+    "f1_wilson_propagated_bounds": [
+      0.4536,
+      0.52495
+    ],
+    "precision_cluster_bootstrap_ci_95": [
+      0.938838,
+      1.0
+    ],
+    "recall_cluster_bootstrap_ci_95": [
+      0.291931,
+      0.362313
+    ],
+    "f1_cluster_bootstrap_ci_95": [
+      0.449382,
+      0.528777
+    ],
+    "precision_at_1_to_100": {
+      "ratio": "1:100",
+      "formula": "TPR / (TPR + ratio * FPR)",
+      "recall": 0.326984,
+      "recall_wilson_ci_95": [
+        0.297828,
+        0.357542
+      ],
+      "fpr": 0.008466,
+      "fpr_wilson_ci_95": [
+        0.004296,
+        0.016615
+      ],
+      "precision": 0.278629,
+      "wilson_lower_bound": 0.152001,
+      "wilson_upper_bound": 0.454241
+    }
+  },
+  "combined_system_train": null,
+  "verdicts_by_rule_combo": {
+    "base64_chunk": {
+      "y1_malicious": 1,
+      "y1_uncertain": 1
+    },
+    "brand_mismatch": {
+      "y0_benign": 13,
+      "y1_malicious": 6
+    },
+    "brand_typosquat": {
+      "y1_malicious": 2
+    },
+    "embedded_domain": {
+      "y0_benign": 2,
+      "y1_malicious": 2
+    },
+    "hosting_random_label": {
+      "y0_benign": 10,
+      "y0_malicious": 1,
+      "y0_uncertain": 8,
+      "y1_malicious": 1,
+      "y1_uncertain": 8
+    },
+    "ip_host": {
+      "y1_malicious": 2
+    },
+    "long_hex_segment": {
+      "y0_benign": 7,
+      "y0_uncertain": 4,
+      "y1_uncertain": 6
+    },
+    "suspicious_tld": {
+      "y0_benign": 2,
+      "y0_uncertain": 4,
+      "y1_malicious": 20,
+      "y1_uncertain": 11
+    }
+  },
+  "verdicts": [
+    {
+      "index": 2,
+      "url": "hxxps://allegrolokalnie[.]pl-oferta842165[.]cfd",
+      "registered_domain": "pl-oferta842165[.]cfd",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "phishing",
+      "reasoning": "The target URL employs a high-abuse TLD (.cfd) combined with a subdomain that typosquats the legitimate brand Allegro Lokalnie and appends a randomized offer identifier to entice victims into a credential or financial fraud scheme.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 3,
+      "url": "hxxps://x0dd684f9ce-5dp632t8v-intrepidshapes-projects[.]vercel[.]app/app/whitepaper",
+      "registered_domain": "x0dd684f9ce-5dp632t8v-intrepidshapes-projects[.]vercel[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a Vercel preview deployment structure with a multi-hyphenated developer project label and a standard benign content path (/app/whitepaper).",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 26,
+      "url": "hxxp://sp5ct12-ranzelo-biz-eq1[.]pages[.]dev/",
+      "registered_domain": "sp5ct12-ranzelo-biz-eq1[.]pages[.]dev",
+      "source": "openphish",
+      "label": 1,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The target URL utilizes an opaque, random-looking tenant subdomain on a free cloud hosting platform (pages.dev) with a bare root path, lacking clear lexical indicators of either a malicious lure or a benign developer preview.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 64,
+      "url": "hxxps://sp5ct12-zurmelo-biz-5k8[.]pages[.]dev/",
+      "registered_domain": "sp5ct12-zurmelo-biz-5k8[.]pages[.]dev",
+      "source": "openphish",
+      "label": 1,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a high-entropy/generated tenant subdomain on a free cloud hosting platform (Cloudflare Pages) but resides entirely on the root path without any accompanying phishing lure, credential-harvesting endpoint, or benign developer indicators.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 70,
+      "url": "hxxps://helmhealth[.]app/new/se/tohwiw/aw5mb0bicmlnahrtywnoaw5lcy5jb20=",
+      "registered_domain": "helmhealth[.]app",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 55,
+      "tier1_rules": [
+        "base64_chunk"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "credential_harvesting",
+      "reasoning": "The URL contains a suspicious base64-encoded chunk in the path segment that decodes to an external domain reference, indicating potential credential harvesting or redirect abuse via obfuscation.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 74,
+      "url": "hxxp://31[.]220[.]63[.]84/sh/ca8i092j/rrr/details[.]php",
+      "registered_domain": "31[.]220[.]63[.]84",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 50,
+      "tier1_rules": [
+        "ip_host"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "malware_delivery",
+      "reasoning": "The URL uses a direct public IP address host paired with a shell script execution path (/sh/) and a script file (/details.php) characteristic of malware delivery or exploit infrastructure.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 84,
+      "url": "hxxps://vfms[.]npac-ntch[.]org/vfms-files/fdce127dc467db90a6d9fad117b9cfa55103e0a2[.]pdf",
+      "registered_domain": "npac-ntch[.]org",
+      "source": "commoncrawl_cdx_files",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "long_hex_segment"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL contains a long 32+ character hexadecimal identifier which triggered the Tier-1 rule, but the path clearly points to a static PDF file resource on an official-sounding domain without any phishing lures or malicious parameters.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 135,
+      "url": "hxxps://68bece6cfd778547ff17716a--arjanswereld[.]netlify[.]app/",
+      "registered_domain": "68bece6cfd778547ff17716a--arjanswereld[.]netlify[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a Netlify deployment preview structure with a double-hyphen hex prefix, which commonly represents an automated CI/CD build artifact or developer preview without any malicious keywords or credential lure paths.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 138,
+      "url": "hxxps://68bece6cfd778547ff17716a--arjanswereld[.]netlify[.]app/tags/art/",
+      "registered_domain": "68bece6cfd778547ff17716a--arjanswereld[.]netlify[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a Netlify deployment preview subdomain with an arbitrary prefix, but the path leads to a benign blog/tag structure (/tags/art/) indicative of a developer or personal project site.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 146,
+      "url": "hxxp://allegro[.]099kkjhyy[.]buzz",
+      "registered_domain": "099kkjhyy[.]buzz",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "brand_impersonation",
+      "reasoning": "The target URL utilizes a high-abuse TLD combined with a brand-like prefix 'allegro' and an unstructured alphanumeric generated subdomain, indicative of a brand impersonation or phishing campaign.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 155,
+      "url": "hxxp://longsdale[.]dk/5dsjkyt-5d78g45-3148tyui1-fbzf6e15-1l46gsrfd-sc1df6jdg4/default/019b370e4bdfec8d1666c39ff77856fe",
+      "registered_domain": "longsdale[.]dk",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "long_hex_segment"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL contains a long hexadecimal identifier in the path, which triggered the Tier-1 rule, but lacks additional definitive malicious keywords or clear benign contextual indicators.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 175,
+      "url": "hxxps://fbvgtt[.]com/wp-content/plugins/boldgrid-easy-seo/confirm/dc0a833cfad7050b3e58c0beb334bbc7/8703f3d22ac48671f21766de8154e36d",
+      "registered_domain": "fbvgtt[.]com",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "long_hex_segment"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL features long hexadecimal path segments under a WordPress plugin path on an unfamiliar domain, but lacks definitive lexical indicators of malware delivery or credential harvesting.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 242,
+      "url": "hxxps://santander-accesshub[.]sbs",
+      "registered_domain": "santander-accesshub[.]sbs",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "credential_harvesting",
+      "reasoning": "The URL utilizes a high-abuse TLD combined with a brand mention of Santander and an access/banking lure in the subdomain, indicating credential harvesting or brand impersonation.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 250,
+      "url": "hxxps://x0dd684f9ce-5dp632t8v-intrepidshapes-projects[.]vercel[.]app/",
+      "registered_domain": "x0dd684f9ce-5dp632t8v-intrepidshapes-projects[.]vercel[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The target URL uses a generated high-entropy multi-segment subdomain on a free Vercel cloud hosting platform pointing to the root path without any accompanying phishing lures or explicit benign developer framework cues.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 286,
+      "url": "hxxps://dating[.]mail[.]ee/060c27dfafdbacb1f732522ad2f769031403ae4e",
+      "registered_domain": "mail[.]ee",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "long_hex_segment"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL features a 40-character hexadecimal segment on a legitimate email domain service (mail.ee) without explicit malicious keywords or phishing lures, making lexical evidence ambiguous.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 307,
+      "url": "hxxp://cdn[.]rollserver[.]xyz/",
+      "registered_domain": "rollserver[.]xyz",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The target URL resides on a suspicious TLD (.xyz) using a CDN subdomain format pointing to the root path without any accompanying brand impersonation, lure keywords, or malicious payload signatures.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 308,
+      "url": "hxxps://vfms[.]npac-ntch[.]org/vfms-files/977fc452ff1053061cdf5685bf43503b5ee7a914[.]pdf",
+      "registered_domain": "npac-ntch[.]org",
+      "source": "commoncrawl_cdx_files",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "long_hex_segment"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL contains a long hexadecimal identifier matching a static PDF document archive hash within an asset directory path, exhibiting no suspicious phishing keywords, administrative portals, or credentials harvest indicators.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 331,
+      "url": "hxxp://sp5ct12-mavkuni-biz-6t8[.]pages[.]dev/",
+      "registered_domain": "sp5ct12-mavkuni-biz-6t8[.]pages[.]dev",
+      "source": "openphish",
+      "label": 1,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a high-entropy generated subdomain on a free cloud hosting platform (pages.dev) pointing to the root path without any accompanying phishing lures or clear developer cues, warranting an uncertain classification.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 356,
+      "url": "hxxps://matsui-fsmg[.]cfd/review/rc3gjLz2",
+      "registered_domain": "matsui-fsmg[.]cfd",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a high-abuse TLD (.cfd) with an unfamiliar brand-like prefix and random URI path, but lacks clear phishing indicators, credential harvesting paths, or explicit brand impersonation features.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 365,
+      "url": "hxxps://6aeadeb532b182d92760abd5--premierdelaclasse[.]netlify[.]app/",
+      "registered_domain": "6aeadeb532b182d92760abd5--premierdelaclasse[.]netlify[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a standard Netlify CI/CD preview structure with a hex prefix and project slug, pointing to the root path without any malicious lures or credential harvesting indicators.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 370,
+      "url": "hxxps://alexion[.]com/-/media/alexion_global/documents/compliance/europe/italy/2025/italian/2025-italy-alexion-methodology-note_italian[.]pdf?rev=f546713cec1847c6afe1961a15ad829b&hash=E7AB297186BAAAC7ED455B4B76C22CB1",
+      "registered_domain": "alexion[.]com",
+      "source": "commoncrawl_cdx_files",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "long_hex_segment"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL contains a long hexadecimal query parameter which triggered the long hex segment rule, but it is part of a legitimate corporate document archive path pointing to a PDF file on the official domain.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 372,
+      "url": "hxxps://90-sterling-inc-ny-4fcm[.]vercel[.]app/",
+      "registered_domain": "90-sterling-inc-ny-4fcm[.]vercel[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a Vercel free hosting platform with a random or high-entropy subdomain label containing corporate keywords, but points to the root path without any clear lure, credential harvesting, or benign developer cues.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 395,
+      "url": "hxxp://allegrolokalnie[.]aukcja-1548752[.]cfd/logowanie/22404",
+      "registered_domain": "aukcja-1548752[.]cfd",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "credential_harvesting",
+      "reasoning": "The URL uses a high-abuse TLD (.cfd) combined with a spoofed brand name in the domain (allegrolokalnie) and a numeric sequence mimicking a unique auction or transaction ID, paired with a credential-harvesting path (/logowanie/22404).",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 452,
+      "url": "hxxps://mojapaczka-lnpost[.]orderaadf[.]shop/order[.]php?id=58647",
+      "registered_domain": "orderaadf[.]shop",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "phishing",
+      "reasoning": "The URL uses a high-abuse TLD combined with a brand-impersonation path referencing a delivery service coupled with order tracking keywords and a PHP execution endpoint, indicating a credential-harvesting or delivery-scam phishing page.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 460,
+      "url": "hxxp://allegrolokalnie[.]pl-oferta6641[.]cfd",
+      "registered_domain": "pl-oferta6641[.]cfd",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "brand_impersonation",
+      "reasoning": "The target URL employs a high-abuse TLD (.cfd) combined with a subdomain structure explicitly attempting brand impersonation of the Polish marketplace Allegro Lokalnie alongside an auction reference lure.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 464,
+      "url": "hxxp://login[.]microsoftonline[.]com[.]common[.]login[.]invoice[.]213245354[.]contrastnacht[.]com/office365/211568469_282230_20/signin[.]php",
+      "registered_domain": "contrastnacht[.]com",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "credential_harvesting",
+      "reasoning": "The URL uses a deeply nested multi-label subdomain containing multiple brand and login keywords (microsoftonline, common, login, invoice, office365) hosted on an unrelated domain (contrastnacht.com), terminating in a credential-harvesting signin.php script.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 465,
+      "url": "hxxp://smnx2-3zv-d9jo-i4jjt-05-10-2026-hh[.]pages[.]dev/",
+      "registered_domain": "smnx2-3zv-d9jo-i4jjt-05-10-2026-hh[.]pages[.]dev",
+      "source": "openphish",
+      "label": 1,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a cloud hosting platform (pages.dev) with a high-entropy/generated subdomain label, but points to the root path without any accompanying phishing lures, credential-harvesting paths, or confirmed brand impersonation.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 471,
+      "url": "hxxps://ver4rbfcu[.]live/cancel/login[.]php?online_id=8cf812dc8a66f305bfabb4897&country=&iso=",
+      "registered_domain": "ver4rbfcu[.]live",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "credential_harvesting",
+      "reasoning": "The URL uses a high-abuse TLD combined with paths and query parameters specifically designed for credential harvesting, namely '/cancel/login.php' paired with session tracking tokens.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 485,
+      "url": "hxxps://knownagents[.]com/agents/amazon-bedrock-agentcore-browser",
+      "registered_domain": "knownagents[.]com",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL features a brand mention in the path within a product support or documentation context referencing agent services, which lacks any credentials, lures, or brand impersonation indicators.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 507,
+      "url": "hxxp://dating[.]mail[.]ee/751d27f2229c9bee2cbf0b31d1d9349e099dd546",
+      "registered_domain": "mail[.]ee",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "long_hex_segment"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL contains a 40-character hexadecimal segment in the path on a legitimate email service provider domain. Without contextual cues or explicit lure keywords, the exact intent of the hex string remains ambiguous.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 515,
+      "url": "hxxps://www[.]aacsb[.]edu/-/media/images-main/landing-pages/employers/aacsb-manifesto[.]pdf?rev=4faf2a3b9e774a7a90da5d2f0d5739be&hash=D1709BD3E08C30BBEF5C5FEA287904D8",
+      "registered_domain": "aacsb[.]edu",
+      "source": "commoncrawl_cdx_files",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "long_hex_segment"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL contains a long hex segment and hash parameter associated with CMS media revisions on a legitimate educational domain pointing to a static PDF file.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 518,
+      "url": "hxxp://allegrolokalnie[.]91691[.]top",
+      "registered_domain": "91691[.]top",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "brand_impersonation",
+      "reasoning": "The URL uses a high-abuse TLD (.top) combined with a subdomain structure containing an obvious brand mention (allegrolokalnie) and a random numeric sequence, characteristic of brand impersonation and credential harvesting.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 542,
+      "url": "hxxps://luxury-mochi-9269a9[.]netlify[.]app/word",
+      "registered_domain": "luxury-mochi-9269a9[.]netlify[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a high-entropy generated subdomain on a free cloud hosting platform (Netlify) with a benign-looking single-word path, lacking clear lexical indicators of malicious intent or a valid developer context.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 558,
+      "url": "hxxp://dating[.]mail[.]ee/166c9d5f7d79d2764a051bd35d439aef952152e9",
+      "registered_domain": "mail[.]ee",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "long_hex_segment"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL features a long hexadecimal string in the path on an email-associated domain, but lacks definitive lexical indicators of malware or credential harvesting.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 574,
+      "url": "hxxps://urshort[.]live/KnrVcoooF0r4/?p=5536",
+      "registered_domain": "urshort[.]live",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a high-abuse TLD and an opaque alphanumeric token, but lacks explicit brand spoofing or clear lures, fitting the uncertain borderline profile.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 587,
+      "url": "hxxps://69e2857262234d159bd1f08a--sfd-embedded-form[.]netlify[.]app/",
+      "registered_domain": "69e2857262234d159bd1f08a--sfd-embedded-form[.]netlify[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "credential_harvesting",
+      "reasoning": "The URL uses a Netlify preview domain with a high-entropy deployment identifier and an embedded brand-like lure keyword 'sfd-embedded-form', which strongly indicates a targeted credential harvesting or phishing attack.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 591,
+      "url": "hxxps://www[.]newsfilecorp[.]com/release/109853/HIVE-Blockchain-Updates-Total-Bitcoin-Equivalent-2021-Production-Figures-to-4032",
+      "registered_domain": "newsfilecorp[.]com",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL contains a recognized financial news and press release domain (newsfilecorp.com) with an editorial release path containing a brand mention and numeric identifiers, indicative of standard corporate reporting rather than credential harvesting.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 596,
+      "url": "hxxps://megolu[.]shop",
+      "registered_domain": "megolu[.]shop",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The target URL consists of a bare domain on a high-abuse TLD (.shop) without any explicit branding, phishing lures, or benign editorial context. Lexical evidence is insufficient to make a definitive malicious or benign determination.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 608,
+      "url": "hxxps://devicehelp[.]optus[.]com[.]au/apple/iphone-6-ios8/basic-functions/updating-the-software-on-my-mobile-phone",
+      "registered_domain": "optus[.]com[.]au",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL matches a product or device support guide path structure for a known brand domain, which aligns with legitimate software documentation and user support content rather than an attack.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 666,
+      "url": "hxxps://desalfandegar-ctt[.]online/",
+      "registered_domain": "desalfandegar-ctt[.]online",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "brand_impersonation",
+      "reasoning": "The URL uses a high-abuse TLD combined with a foreign structural prefix associated with postal or logistics brand impersonation lures.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 667,
+      "url": "hxxps://2023--designftw[.]netlify[.]app/",
+      "registered_domain": "2023--designftw[.]netlify[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL is hosted on a free platform (netlify.app) with a hyphenated developer-style subdomain representing a project name and a clean root path without any phishing or credential harvesting indicators.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 702,
+      "url": "hxxps://cdn[.]cookiecode[.]nl/cookie/mcallservice[.]be/nl/pdf",
+      "registered_domain": "cookiecode[.]nl",
+      "source": "commoncrawl_cdx_files",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "embedded_domain"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL exhibits an embedded domain within a cookie consent compliance and documentation path, which is consistent with legitimate multi-tenant cookie management services referencing customer domains rather than a phishing vector.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 764,
+      "url": "hxxps://devicehelp[.]optus[.]com[.]au/apple/iphone-11-pro-max-ios-15-0/basic-functions/use-do-not-disturb",
+      "registered_domain": "optus[.]com[.]au",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL incorporates a brand keyword in the subdomain but follows an ordinary product support and device documentation path structure typical of customer assistance guides.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 767,
+      "url": "hxxps://hidocsgbnz[.]web[.]app/the-princess-diaries-full-movie-google-drive-422[.]html",
+      "registered_domain": "hidocsgbnz[.]web[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a Firebase platform domain with a brand keyword match but points to an editorial or media content slug discussing a film on Google Drive, lacking malicious credential or authentication lures.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 777,
+      "url": "hxxps://cbdtinkturenwhhft[.]netlify[.]app/hegyx/isodiol-rapid-cbd-kuehlende-schmerzcreme167[.]html",
+      "registered_domain": "cbdtinkturenwhhft[.]netlify[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a Netlify free hosting subdomain combined with a high-entropy label, but the path refers to a specific consumer health/CBD product description page. There is no clear phishing, credential harvesting, or malicious payload indicator present lexically, making the intent uncertain.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 790,
+      "url": "hxxps://xkaiwas[.]cfd/KnaeByNf",
+      "registered_domain": "xkaiwas[.]cfd",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a high-abuse TLD (.cfd) combined with a random alpha-numeric path, but lacks explicit brand impersonation, credential-harvesting tokens, or benign editorial cues to determine a definitive verdict.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 837,
+      "url": "hxxps://urshort[.]live/KnrVcoooF0r4/?portfolio=church-project-g",
+      "registered_domain": "urshort[.]live",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a high-abuse TLD and an unfamiliar randomized token path, but lacks explicit brand impersonation, credential harvesting lures, or definitive benign contextual cues.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 840,
+      "url": "hxxp://dating[.]mail[.]ee/24bfa939f4f941cfcfe22ffa691585cf296511fa",
+      "registered_domain": "mail[.]ee",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "long_hex_segment"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL contains a 40-character hexadecimal segment on a generic mail service subdomain, but lacks sufficient contextual indicators of phishing, credential harvesting, or malware delivery to assign a malicious verdict.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 859,
+      "url": "hxxps://devicehelp[.]optus[.]com[.]au/apple/ipad-mini/messaging/setting-up-my-device-for-exchange-email",
+      "registered_domain": "optus[.]com[.]au",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL contains a recognized carrier brand name in the domain and hosts a standard product support and device configuration guide for setting up email, lacking any credential-harvesting or deceptive paths.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 876,
+      "url": "hxxps://updates[.]hiverhq[.]com/outlook?status=released",
+      "registered_domain": "hiverhq[.]com",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL uses the legitimate domain hiverhq.com with a path related to product updates and release statuses, which fits the benign editorial and product support guidance pattern.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 890,
+      "url": "hxxps://msantamobs[.]com/wp-admin/user/correos[.]es/servicios[.]pagomente[.]es/pagomente",
+      "registered_domain": "msantamobs[.]com",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "embedded_domain"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "credential_harvesting",
+      "reasoning": "The URL embeds multiple third-party domains within its path, specifically targeting Spanish postal and payment services (correos.es, pagomente.es) inside a WordPress admin structure hosted on an unrelated domain, which is a strong indicator of credential harvesting and brand impersonation.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 895,
+      "url": "hxxps://urshort[.]live/asnpQNwDA0r3/career/",
+      "registered_domain": "urshort[.]live",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a high-abuse TLD but features a clearly editorial and topical path segment (/career/) without any spoofed brands, lures, or suspicious script tokens.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 948,
+      "url": "hxxps://www[.]cookiecode[.]nl/google-consent-mode-v2",
+      "registered_domain": "cookiecode[.]nl",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL exhibits a brand mismatch due to the presence of 'google' in the path, but the domain 'cookiecode.nl' and path '/google-consent-mode-v2' reflect standard technical documentation regarding cookie consent integration rather than a malicious lure.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 949,
+      "url": "hxxp://olx[.]oe63rtaa[.]cfd",
+      "registered_domain": "oe63rtaa[.]cfd",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "brand_impersonation",
+      "reasoning": "The URL uses a high-abuse TLD (.cfd) combined with a random alphanumeric subdomain and a localized brand name string (olx), indicating a potential brand impersonation or phishing attempt.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 954,
+      "url": "hxxp://olx[.]swswsws[.]sbs",
+      "registered_domain": "swswsws[.]sbs",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a high-abuse TLD (.sbs) with a repeating character third-level label, but lacks any definitive brand impersonation or phishing lure tokens in the path to confirm malicious intent.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 972,
+      "url": "hxxps://ca11he1lpn0wrnre112[.]pages[.]dev/fonts/media/media/_fm7-alert[.]mp3",
+      "registered_domain": "ca11he1lpn0wrnre112[.]pages[.]dev",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The target URL utilizes a cloud hosting platform with an opaque, high-entropy subdomain, which triggers automated anomaly scoring. However, the file path references a static media file (.mp3) under a fonts directory without clear phishing or credential harvesting lures, leaving the true intent ambiguous.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 986,
+      "url": "hxxp://inkltime[.]com/directing/meridian/?&sessionid=5e639134cbdf89db4243214a433b2426&securessl=true",
+      "registered_domain": "inkltime[.]com",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "long_hex_segment"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL triggers a single Tier-1 rule for a long hexadecimal session identifier in the query string, but the path lacks clear phishing, malware, or credential harvesting lures, making lexical evidence ambiguous.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1003,
+      "url": "hxxps://www[.]laptopmag[.]com/articles/microsoft-edge-chromium-ie-mode",
+      "registered_domain": "laptopmag[.]com",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL is an editorial guide on a reputable tech review site containing a standard article path and product comparison, showing no phishing indicators despite a brand keyword match.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1006,
+      "url": "hxxps://talrgram[.]pro",
+      "registered_domain": "talrgram[.]pro",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_typosquat"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "brand_impersonation",
+      "reasoning": "The target URL employs a clear brand typosquat ('talrgram' mimicking Telegram) combined with a high-abuse TLD (.pro) intended for brand impersonation and credential harvesting.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1008,
+      "url": "hxxps://g6culz[.]cfd/o/ob8hd/7355213017510144",
+      "registered_domain": "g6culz[.]cfd",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a high-abuse TLD (.cfd) combined with an opaque directory structure and generated numerical tokens, but lacks a clearly identifiable brand impersonation, lure keyword, or definitive benign editorial indicator to warrant a malicious or benign classification.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1016,
+      "url": "hxxps://3-verify-ref236[.]com/account/login/banks/online[.]citi[.]eu/finish[.]php?sslchannel=true&sessionid=b5zmnbppcvm5qijpmkh2tnhtjbcd3jblf0yltcggia2osadtm4fgojvl4jtr2rclzs2gdjunxhetscwvd9sv9feow23wjjcf5ehem8pk36pbbkuhqzejdhub2kny6htmjj",
+      "registered_domain": "3-verify-ref236[.]com",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "embedded_domain"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "credential_harvesting",
+      "reasoning": "The URL features an embedded foreign domain pointing to a Citibank EU online banking asset inside a suspicious verification domain path, combined with a session ID parameter and a finish.php script designed for credential harvesting.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1031,
+      "url": "hxxp://beethemovies[.]ga/v7/ourtime",
+      "registered_domain": "beethemovies[.]ga",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL utilizes a low-cost TLD with a media-themed domain name and a generic content path, but lacks sufficient lexical indicators of malicious intent or a clear brand spoof.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1032,
+      "url": "hxxps://cbdtinkturenwhhft[.]netlify[.]app/hegyx/cbd-oel-vs-cbd-blume786[.]html",
+      "registered_domain": "cbdtinkturenwhhft[.]netlify[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a Netlify app hosting domain with a somewhat random subdomain label, but the path contains a topical blog-style or product comparison slug ('cbd-oel-vs-cbd-blume786.html') which indicates personal or niche informational content rather than a credential-harvesting lure.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1082,
+      "url": "hxxps://www[.]rangeme[.]com/blog/5-tips-for-successful-buyer-follow-ups-from-skin-centricks-chithra-kannan/",
+      "registered_domain": "rangeme[.]com",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL is an editorial blog post on a legitimate domain discussing tips for buyer follow-ups, containing a brand mention in an authentic content path rather than a phishing or impersonation context.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1090,
+      "url": "hxxps://allegro[.]sdspds[.]sbs",
+      "registered_domain": "sdspds[.]sbs",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "brand_impersonation",
+      "reasoning": "The URL uses a high-abuse TLD (.sbs) paired with a random subdomain string and a brand impersonation of Allegro, indicating a phishing or brand impersonation vector.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1106,
+      "url": "hxxps://urshort[.]live/UJzoeNbjM0r1/tag/organized-crime/",
+      "registered_domain": "urshort[.]live",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a high-abuse TLD but contains clear editorial topical path segments (/tag/organized-crime/) indicative of a categorization or news tag page rather than a phishing or malicious lure.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1107,
+      "url": "hxxps://cdn[.]cookiecode[.]nl/cookie/bampro[.]nl/en/pdf",
+      "registered_domain": "cookiecode[.]nl",
+      "source": "commoncrawl_cdx_files",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "embedded_domain"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL contains a legitimate cookie consent service structure with an embedded customer domain and standard localization and document paths.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1119,
+      "url": "hxxps://x0dd684f9ce-5dp632t8v-intrepidshapes-projects[.]vercel[.]app/app/pools/staking",
+      "registered_domain": "x0dd684f9ce-5dp632t8v-intrepidshapes-projects[.]vercel[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL is hosted on a Vercel project subdomain containing high-entropy generated labels and multi-hyphenation, but the path leads to a generic financial staking interface (/app/pools/staking) without clear malicious lures or definitive developer preview cues, warranting an uncertain verdict.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1181,
+      "url": "hxxps://684ac120bc7208311e25f16e--wondrous-rugelach-a52e56[.]netlify[.]app/",
+      "registered_domain": "684ac120bc7208311e25f16e--wondrous-rugelach-a52e56[.]netlify[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a standard Netlify deployment preview structure containing a generated hex prefix and project slug, pointing directly to the root path without any lures or phishing paths.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1203,
+      "url": "hxxps://mail[.]helpishere569[.]shop/verification",
+      "registered_domain": "helpishere569[.]shop",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "phishing",
+      "reasoning": "The URL uses a high-abuse TLD combined with a brand-impersonation or support subdomain and a credential verification path lure.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1211,
+      "url": "hxxp://connect-104741[.]square[.]site/",
+      "registered_domain": "connect-104741[.]square[.]site",
+      "source": "openphish",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a high-abuse TLD category and features a connective prefix combined with a numeric string, but lacks a definitive brand spoof, credential harvesting path, or explicit lure keyword.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1213,
+      "url": "hxxps://allegrolokalnie[.]ofe24ta[.]cfd",
+      "registered_domain": "ofe24ta[.]cfd",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "brand_impersonation",
+      "reasoning": "The URL uses a high-abuse TLD (.cfd) combined with a subdomain structure incorporating a well-known regional brand name (allegrolokalnie) alongside a randomized string, strongly indicating a brand impersonation and phishing attempt.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1238,
+      "url": "hxxp://allegrolokalnie[.]pm-ofertanr92753[.]cyou",
+      "registered_domain": "pm-ofertanr92753[.]cyou",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "brand_impersonation",
+      "reasoning": "The URL uses a high-abuse TLD (.cyou) combined with a subdomain that spoofs a prominent Polish marketplace brand ('allegrolokalnie') and incorporates a generated reference number lure.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1248,
+      "url": "hxxp://xvgb1-sfc-spuv-ci4fp-14-11-2026-aa[.]pages[.]dev/",
+      "registered_domain": "xvgb1-sfc-spuv-ci4fp-14-11-2026-aa[.]pages[.]dev",
+      "source": "openphish",
+      "label": 1,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a high-entropy generated subdomain on a free cloud hosting platform (Cloudflare Pages) but resolves to the root path without any malicious lure or benign developer cues, making the intent ambiguous.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1256,
+      "url": "hxxps://feeneycrossr[.]buzz/computerengland/444111",
+      "registered_domain": "feeneycrossr[.]buzz",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL utilizes a high-abuse TLD combined with an unfamiliar domain name and a non-descriptive path segment. Without clear brand impersonation or explicit lure keywords, the lexical evidence remains ambiguous.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1300,
+      "url": "hxxps://www[.]aerocatch[.]com/wp-content/plugins/area/765dfd4972a022f03b652cde0c7a1759efc1eeefd859c8b68f37613bd791474251db4a45c656fe30f7dbe08536ccedab",
+      "registered_domain": "aerocatch[.]com",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "long_hex_segment"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL contains a long hex segment within a standard WordPress plugin path structure on an established domain. While the long hex could indicate file obfuscation, without definitive malicious indicators or content verification, the lexical evidence alone remains ambiguous.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1350,
+      "url": "hxxp://80[.]82[.]65[.]70/dl?name=mixthree[.]exe^",
+      "registered_domain": "80[.]82[.]65[.]70",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 50,
+      "tier1_rules": [
+        "ip_host"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "malware_delivery",
+      "reasoning": "The URL uses a direct public IP literal host paired with a download parameter delivering an executable file name, indicating a malware delivery vector.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1356,
+      "url": "hxxps://ammri1[.]ga/w3-0794/chxrx-128463/?&gclid=eaiaiqobchmi_d_hwu-67wivhjgbch1zpameeaeyasaaegk-k_d_bwe",
+      "registered_domain": "ammri1[.]ga",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL utilizes a high-abuse TLD and includes alphanumeric tracking and campaign parameters, but lacks explicit brand spoofing or a definitive lure path to confirm malicious intent conclusively.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1358,
+      "url": "hxxps://rqc5r-gyt-b886-l4w3d-28-09-2026-hh[.]pages[.]dev/",
+      "registered_domain": "rqc5r-gyt-b886-l4w3d-28-09-2026-hh[.]pages[.]dev",
+      "source": "openphish",
+      "label": 1,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a cloud hosting platform (pages.dev) with a high-entropy and generated subdomain containing date references, but lacks any explicit malicious lure or verified benign developer structure on the bare root path.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1359,
+      "url": "hxxp://allegrolokalnie[.]56748438793[.]cfd",
+      "registered_domain": "56748438793[.]cfd",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "brand_impersonation",
+      "reasoning": "The URL uses a high-abuse TLD (.cfd) combined with a subdomain structure containing a brand mention (allegrolokalnie) and a long numeric sequence, strongly indicating brand impersonation and potential phishing.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1395,
+      "url": "hxxps://el[.]ihu[.]edu[.]sd/chase/otp[.]php",
+      "registered_domain": "ihu[.]edu[.]sd",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "credential_harvesting",
+      "reasoning": "The URL hosts a banking brand keyword 'chase' combined with an 'otp.php' login or credential verification path on an unrelated educational domain (ihu.edu.sd), which strongly indicates brand impersonation and credential harvesting.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1424,
+      "url": "hxxps://garrettaustinboone[.]com/audio/aWFuLndvb2Ryb29mZUBjdWJpYy5jb20=",
+      "registered_domain": "garrettaustinboone[.]com",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 55,
+      "tier1_rules": [
+        "base64_chunk"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL contains a base64-encoded chunk that decodes to an email address (ian.woodroofe@cubic.com), but lacks explicit phishing lures, credential keywords, or malicious paths. Without further behavioral context, the lexical evidence is ambiguous.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1439,
+      "url": "hxxps://alexion[.]com/-/media/alexion_global/documents/compliance/europe/italy/2025/italian/2025-italy-alexion-efpia-disclosure-summary-report_italian[.]pdf?rev=9b199f24262e4d81acdf2c4fc0219fb9&hash=45C044AA6ADCDB9D6727890FBBC777C1",
+      "registered_domain": "alexion[.]com",
+      "source": "commoncrawl_cdx_files",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "long_hex_segment"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL contains standard static document path elements pointing to a corporate compliance PDF report, and the long hexadecimal strings in the query parameters function as CMS media revision and integrity hashes.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1472,
+      "url": "hxxps://www[.]laptopmag[.]com/features/the-new-apple-was-on-full-display-at-wwdc-2022-one-that-gives-people-what-they-want",
+      "registered_domain": "laptopmag[.]com",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL is an editorial feature article on a legitimate technology publication domain discussing Apple products from WWDC 2022, fitting the benign category for brand mentions in journalism and product guides.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1473,
+      "url": "hxxps://www[.]aacsb[.]edu/-/media/publications/bized-archives/2007/marapr-2007-bized-de[.]pdf?rev=5a3c043e67a049efb07cf759debf8d0c&hash=E1C55013E201931516943F3A5C08523F",
+      "registered_domain": "aacsb[.]edu",
+      "source": "commoncrawl_cdx_files",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "long_hex_segment"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL contains a long hexadecimal identifier triggered by Tier-1 rules, but lexical analysis confirms it is an institutional PDF archive URL with standard CMS media revision parameters and a file path indicating a legitimate 2007 publication archive.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1474,
+      "url": "hxxps://www[.]aacsb[.]edu/-/media/publications/bized-archives/2009/marapr-2009-bized-de[.]pdf?rev=5a0d7f7c177444488001dfca3f21f77e&hash=D7753985F348D122F5A055AD07987FE1",
+      "registered_domain": "aacsb[.]edu",
+      "source": "commoncrawl_cdx_files",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "long_hex_segment"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL contains a long hexadecimal identifier triggered as a Tier-1 rule, but lexical analysis confirms it is a legitimate static document archive path referencing a PDF publication and content hashes without any phishing or obfuscation indicators.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1483,
+      "url": "hxxps://live[.]uncody[.]site",
+      "registered_domain": "uncody[.]site",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The target URL utilizes an unfamiliar or low-cost TLD combined with an uninformative subdomain and root path, presenting insufficient lexical evidence to determine intent.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1490,
+      "url": "hxxps://devicehelp[.]optus[.]com[.]au/apple/iphone-13-pro-max-ios-15-0/messages-and-email/i-can-t-send-and-receive-imessages",
+      "registered_domain": "optus[.]com[.]au",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL is an official product support guide for Apple devices hosted on the legitimate Optus telecommunications domain, representing a normal device help path.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1496,
+      "url": "hxxps://nsiadnosidbdione[.]ydns[.]eu/finance/bmo/index[.]php",
+      "registered_domain": "ydns[.]eu",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "brand_impersonation",
+      "reasoning": "The URL uses an unrelated dynamic DNS domain combined with a targeted brand keyword 'bmo' in the path, leading to a PHP script, which is indicative of a credential harvesting or brand impersonation attack.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1540,
+      "url": "hxxps://www[.]us[.]ucbcroets[.]top",
+      "registered_domain": "ucbcroets[.]top",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "brand_impersonation",
+      "reasoning": "The URL uses a high-abuse TLD (.top) combined with a subdomain structure containing country and financial-sounding strings designed to typosquat or spoof the financial institution UCB, representing brand impersonation and potential phishing.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1560,
+      "url": "hxxp://imap-finder[.]live/t8gnj",
+      "registered_domain": "imap-finder[.]live",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "credential_harvesting",
+      "reasoning": "The URL uses a high-abuse TLD combined with a subdomain suggesting automated email enumeration or infrastructure mapping ('imap-finder') paired with a random token path, indicating credential harvesting or scanning activity.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1572,
+      "url": "hxxps://fjpy2hhcmqgtc4gvhjldghld2v5ic0[.]web[.]app/register[.]php",
+      "registered_domain": "fjpy2hhcmqgtc4gvhjldghld2v5ic0[.]web[.]app",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "phishing",
+      "reasoning": "The target URL combines an opaque, high-entropy subdomain on a free cloud hosting platform (web.app) with a credential-oriented registration script path (/register.php), characteristic of platform abuse for malicious registration or phishing pages.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1594,
+      "url": "hxxps://dunamisdevelopment[.]com/law/main[.]html?accesstofile=granted&fileaccess=39827&encryptedcookie=203c79f00d13ead2b3d2a3828e75a56f&u=e88dbf6b845d27f0f8a2b40be39acafd&connecting=47dc016040476b09adca4646ba9bb232&phaseaccess=c51368c516aebdf5cbab906fe16f8c7b&p=93ec4ca87b9e19a71edfe6684c680b30",
+      "registered_domain": "dunamisdevelopment[.]com",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "long_hex_segment"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL contains multiple long hexadecimal parameter values, triggering the long_hex_segment rule, but lacks clear phishing keywords, credential harvest paths, or definitive malicious indicators, remaining lexically ambiguous.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1599,
+      "url": "hxxps://x0dd684f9ce-5dp632t8v-intrepidshapes-projects[.]vercel[.]app/app",
+      "registered_domain": "x0dd684f9ce-5dp632t8v-intrepidshapes-projects[.]vercel[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The target URL utilizes an opaque, high-entropy subdomain structure on a cloud hosting platform (vercel.app) paired with a generic application path, lacking explicit phishing lures or definitive benign developer indicators.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1606,
+      "url": "hxxp://telegrrm[.]bond",
+      "registered_domain": "telegrrm[.]bond",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_typosquat"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "brand_impersonation",
+      "reasoning": "The target URL utilizes a domain typosquat of Telegram (telegrrm) paired with an unconventional high-abuse TLD (.bond), indicating an intentional setup for brand impersonation and credential harvesting.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1619,
+      "url": "hxxps://cbdtinkturenwhhft[.]netlify[.]app/zonab/marihuana-creme-gegen-ischias-nervenschmerzen283[.]html",
+      "registered_domain": "cbdtinkturenwhhft[.]netlify[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a Netlify free hosting subdomain with an automatically generated or pseudo-random label, but the path clearly points to a topical informative blog post or product page about CBD tinctures and creams in German, showing no signs of credential harvesting or malicious obfuscation.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1631,
+      "url": "hxxps://ups-tracking-id[.]39482[.]delivery",
+      "registered_domain": "39482[.]delivery",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "brand_impersonation",
+      "reasoning": "The URL combines a targeted brand keyword (ups-tracking-id) within an unrelated delivery-themed TLD (.delivery) and an arbitrary numeric subdomain, indicating brand impersonation and delivery-themed phishing.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1635,
+      "url": "hxxps://sp5ct12-vulmori-biz-40n[.]pages[.]dev/",
+      "registered_domain": "sp5ct12-vulmori-biz-40n[.]pages[.]dev",
+      "source": "openphish",
+      "label": 1,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL is hosted on a free cloud platform (pages.dev) with an opaque, high-entropy subdomain label, but lacks any clear phishing lure, brand mention, or benign developer path on the root directory.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1641,
+      "url": "hxxps://x0dd684f9ce-5dp632t8v-intrepidshapes-projects[.]vercel[.]app/app/vault/borrow",
+      "registered_domain": "x0dd684f9ce-5dp632t8v-intrepidshapes-projects[.]vercel[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a Vercel project subdomain with high-entropy labels and a financial/crypto vault path component, but lacks explicit brand spoofing or a confirmed phishing lure.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1683,
+      "url": "hxxp://secure-authenticationcheck[.]com/LLOYDS",
+      "registered_domain": "secure-authenticationcheck[.]com",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "phishing",
+      "reasoning": "The URL uses an unrelated domain name combined with a security verification and brand keyword path mimicking LLOYDS, indicating a phishing or credential harvesting attack.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1698,
+      "url": "hxxps://financefactor-web-prod-2025[.]azurewebsites[.]net/mortgages/our-programs",
+      "registered_domain": "financefactor-web-prod-2025[.]azurewebsites[.]net",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a standard Azure App Service domain with a descriptive corporate enterprise subdomain and a clearly structured legitimate financial path for mortgage programs, presenting no indicators of phishing or malicious activity.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1722,
+      "url": "hxxps://financefactor-web-prod-2025[.]azurewebsites[.]net/",
+      "registered_domain": "financefactor-web-prod-2025[.]azurewebsites[.]net",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a cloud hosting platform with a generated subdomain label, but it targets the bare root path without any accompanying phishing lures, brand impersonations, or benign developer cues.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1734,
+      "url": "hxxps://cmd-autenticar-govpt[.]online/",
+      "registered_domain": "cmd-autenticar-govpt[.]online",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "phishing",
+      "reasoning": "The URL uses a high-abuse TLD combined with a path token explicitly mimicking a government authentication portal (cmd-autenticar-govpt), indicating a targeted phishing attack.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1755,
+      "url": "hxxps://xkaiwtf[.]cfd/KnaeByNf",
+      "registered_domain": "xkaiwtf[.]cfd",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a high-abuse TLD (.cfd) combined with an unfamiliar random token path, but lacks clear brand impersonation, lure keywords, or definitive malicious indicators, placing it in the uncertain borderline band.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1800,
+      "url": "hxxps://www[.]dailygrafix[.]com/297067e37142ec9b3203eebcfb4bc27d/2[.]html",
+      "registered_domain": "dailygrafix[.]com",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "long_hex_segment"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL contains a long 32-character hexadecimal path segment on a standard commercial TLD without any explicit phishing lure, brand mention, or known malicious indicators, making the intent unclear.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1801,
+      "url": "hxxps://urshort[.]live/UJzoeNbjM0r1/comments/feed/",
+      "registered_domain": "urshort[.]live",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "uncertain",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a high-abuse TLD combined with an opaque token and a standard WordPress blog path structure (/comments/feed/), lacking sufficient lexical evidence to classify it as definitively malicious or benign.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1803,
+      "url": "hxxps://cbdtinkturenwhhft[.]netlify[.]app/diniz/hanf-geschenke-uk823[.]html",
+      "registered_domain": "cbdtinkturenwhhft[.]netlify[.]app",
+      "source": "commoncrawl_cdx_platform",
+      "label": 0,
+      "tier1_score": 40,
+      "tier1_rules": [
+        "hosting_random_label"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL uses a Netlify app subdomain with an auto-generated label, but the path structure points to a legitimate-looking e-commerce or informational page about hemp and CBD products rather than a credential harvest or lure.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1816,
+      "url": "hxxps://allegrolokalnie[.]pl0194[.]sbs",
+      "registered_domain": "pl0194[.]sbs",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "brand_impersonation",
+      "reasoning": "The URL uses a high-abuse TLD (.sbs) combined with a spoofed brand name 'allegrolokalnie' and an appended random numerical string, indicating a brand impersonation and phishing campaign.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1833,
+      "url": "hxxp://allegro[.]ospwpw[.]sbs",
+      "registered_domain": "ospwpw[.]sbs",
+      "source": "threatview",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "suspicious_tld"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "brand_impersonation",
+      "reasoning": "The URL uses a high-abuse TLD (.sbs) and contains a brand reference to Allegro combined with a suspicious randomly-generated or non-standard subdomain string, indicating likely brand impersonation and phishing.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1840,
+      "url": "hxxps://devicehelp[.]optus[.]com[.]au/apple/ipad-pro-12-9-ios-12-0/getting-started/restore-content-from-an-icloud-backup",
+      "registered_domain": "optus[.]com[.]au",
+      "source": "commoncrawl_cdx",
+      "label": 0,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "benign",
+      "attack_vector": "none",
+      "reasoning": "The URL is hosted on an official operator domain (optus.com.au) and exhibits structural characteristics of a product support and device troubleshooting guide path rather than a credential harvest or brand impersonation.",
+      "cache_hit": false,
+      "safety_blocked": false
+    },
+    {
+      "index": 1856,
+      "url": "hxxps://marketingnatural[.]net/chase/login[.]php",
+      "registered_domain": "marketingnatural[.]net",
+      "source": "phishing_db",
+      "label": 1,
+      "tier1_score": 45,
+      "tier1_rules": [
+        "brand_mismatch"
+      ],
+      "verdict": "malicious",
+      "attack_vector": "credential_harvesting",
+      "reasoning": "The URL features a brand mismatch where the well-known brand keyword 'chase' appears in the path of an unrelated third-party domain combined with a login page script, indicating a phishing or credential harvesting attempt.",
+      "cache_hit": false,
+      "safety_blocked": false
+    }
+  ],
+  "status": "superseded_by_iteration_3",
+  "superseded_reason": "Superseded by Iteration 3 strict prompt-literal scrub."
+}
